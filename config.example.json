@@ -4,9 +4,8 @@
     "monitor": 0,
     "fullscreen": true,
     "scale": 1.0,
-    "theme": "dark",
-    "accent": "#4fc3f7",
-    "background": "#0b0f14"
+    "preset": "midnight",
+    "_presetOptions": "midnight, aurora, sunset, ocean, ember, grape, mono, daylight. Or set accent / accent2 / background colors yourself. Easier: press S on the dashboard."
   },
   "grid": {
     "columns": 6,

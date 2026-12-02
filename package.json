@@ -1,6 +1,6 @@
 {
   "name": "lawless-dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A config-driven TV dashboard desktop app: weather, stocks, lofi and world radio, and SolarWinds tickets.",
   "main": "src/main.js",
   "scripts": {

@@ -21,8 +21,10 @@ Or from a terminal: `npm install` then `npm start`.
 
 | Key | Action |
 | --- | --- |
+| S | Open settings (turn widgets on/off, themes, text size) |
+| E | Arrange widgets (drag to move, drag the corner to resize) |
+| Esc | Close settings or finish arranging |
 | F11 | Toggle fullscreen |
-| Esc | Leave fullscreen |
 | F5 or Ctrl+R | Reload |
 | Ctrl+Q | Quit |
 | Ctrl+, | Open config.json in your text editor |
@@ -30,11 +32,31 @@ Or from a terminal: `npm install` then `npm start`.
 
 ### Show it on the TV
 
-Set `display.monitor` to the TV's screen number (`0` is the main screen, `1` the second, and so on). If text is too small or too big from the couch, change `display.scale` (for example `1.4`).
+Set `display.monitor` to the TV's screen number (`0` is the main screen, `1` the second, and so on). If text is too small or too big from the couch, change the text size in Settings (or `display.scale`, for example `1.4`).
 
 To start it when the PC boots, press Win+R, type `shell:startup`, and put a shortcut to `start-dashboard.bat` in that folder.
 
-## Layout
+## Arrange widgets
+
+Press **E**, or move the mouse and click **Arrange** in the bottom-right corner.
+
+- Drag a widget to move it. It snaps to the grid, and widgets in the way slide over to make room.
+- Drag the corner handle to resize it. Growing a widget pushes others into free space.
+- A blue outline shows where it will land. A red one means it doesn't fit there.
+
+The new layout is saved to `config.json` right away. Press **E** or **Esc** when you're done.
+
+## Settings menu
+
+Press **S**, or move the mouse and click the gear icon.
+
+- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space.
+- **Theme:** pick one of 8 color themes (Midnight, Aurora, Sunset, Ocean, Ember, Grape, Graphite, Daylight), or choose your own accent colors.
+- **Display:** text size, and whether the background slowly moves.
+
+Everything you change is saved to `config.json`. To add your own theme, edit `renderer/themes.js`.
+
+## Layout in config.json
 
 The screen is a grid. `grid.columns` and `grid.rows` set its size, and each widget has a `position`:
 
@@ -42,7 +64,9 @@ The screen is a grid. `grid.columns` and `grid.rows` set its size, and each widg
 { "type": "weather", "position": { "col": 3, "row": 1, "colSpan": 2, "rowSpan": 1 }, "refreshSeconds": 600, "options": { ... } }
 ```
 
-Move a widget by changing `col` and `row`, make it bigger with `colSpan` and `rowSpan`, hide it with `"enabled": false`, and rename its header with `"title"`.
+Move a widget by changing `col` and `row`, make it bigger with `colSpan` and `rowSpan`, hide it with `"enabled": false`, and rename its header with `"title"`. The Arrange mode and Settings menu write these same values for you.
+
+`display.preset` picks the color theme. You can also set `accent`, `accent2` and `background` colors directly, `theme: "light"` for light cards, and `animatedBackground: false` to keep the background still.
 
 ## Widgets
 
@@ -118,6 +142,7 @@ API keys go only in the `secrets` block of `config.json`. That file is in `.giti
    });
    ```
    Widgets with no data (like the clock) use `mount(body, ctx)` instead of `source` and `render`. A widget can use both, like the lofi player.
+   If `mount` starts timers, audio or key listeners, stop them in `ctx.onCleanup(() => { ... })` so the widget can be switched off cleanly.
 3. Add `{ "type": "quote", "position": { ... } }` to `widgets` in `config.json`.
 
 Use `Dashboard.esc()` around any text that came from an API.
@@ -130,6 +155,9 @@ src/config.js        Finds, loads and watches config.json
 src/sources.js       Data fetchers (weather, stocks, Service Desk, lofi now playing, world radio)
 src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets
+renderer/layout.js   Drag and resize editor
+renderer/settings.js Settings menu
+renderer/themes.js   Color themes
 config.example.json  Template for config.json
 ```
 

@@ -33,11 +33,10 @@ function createWindow() {
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 
-  // Keyboard controls: F11 fullscreen, F5 / Ctrl+R reload, Esc leave fullscreen, Ctrl+Q quit.
+  // Keyboard controls: F11 fullscreen, F5 / Ctrl+R reload, Ctrl+Q quit. (E and Esc are handled by the layout editor.)
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') win.setFullScreen(!win.isFullScreen());
-    else if (input.key === 'Escape' && win.isFullScreen()) win.setFullScreen(false);
     else if (input.key === 'F5' || (input.control && input.key.toLowerCase() === 'r')) win.reload();
     else if (input.control && input.key.toLowerCase() === 'q') app.quit();
     else if (input.key === 'F12') win.webContents.toggleDevTools();
@@ -61,6 +60,9 @@ ipcMain.handle('config:get', () => {
 });
 
 // List widget scripts so new widgets are picked up just by dropping a file in renderer/widgets.
+ipcMain.handle('config:save', (_e, patch) => config.savePatch(patch));
+ipcMain.handle('config:open', () => shell.openPath(config.path()));
+
 ipcMain.handle('widgets:list', () => {
   const dir = path.join(__dirname, '..', 'renderer', 'widgets');
   return fs.readdirSync(dir).filter((f) => f.endsWith('.js'));

@@ -38,13 +38,53 @@ function load() {
   return cached;
 }
 
+let ignoreChangesUntil = 0;
+
 function watch(onChange) {
   let timer = null;
   fs.watch(path.dirname(resolvePath()), (_evt, file) => {
     if (file !== path.basename(resolvePath())) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { cached = null; onChange(); }, 300);
+    timer = setTimeout(() => {
+      cached = null;
+      // Our own layout saves shouldn't reload the screen.
+      if (Date.now() < ignoreChangesUntil) return;
+      onChange();
+    }, 300);
   });
 }
 
-module.exports = { load, watch, path: resolvePath };
+// Saves changes made on screen (layout editor, settings menu) back into config.json,
+// keeping everything else in the file (keys, comments, secrets) as it was.
+// patch: { display: {...}, widgets: [{ index, position?, enabled? }] }
+const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground'];
+
+function savePatch(patch) {
+  const p = resolvePath();
+  const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
+  if (patch.display) {
+    raw.display = raw.display || {};
+    for (const k of ALLOWED_DISPLAY) {
+      if (!(k in patch.display)) continue;
+      if (patch.display[k] == null) delete raw.display[k];
+      else raw.display[k] = patch.display[k];
+    }
+  }
+  for (const { index, position, enabled } of patch.widgets || []) {
+    const w = raw.widgets?.[index];
+    if (!w) continue;
+    if (position) {
+      w.position = {
+        col: Math.round(position.col), row: Math.round(position.row),
+        colSpan: Math.round(position.colSpan), rowSpan: Math.round(position.rowSpan),
+      };
+    }
+    if (enabled === true) delete w.enabled;
+    else if (enabled === false) w.enabled = false;
+  }
+  ignoreChangesUntil = Date.now() + 1500;
+  fs.writeFileSync(p, `${JSON.stringify(raw, null, 2)}\n`);
+  cached = null;
+}
+
+module.exports = { load, watch, savePatch, path: resolvePath };

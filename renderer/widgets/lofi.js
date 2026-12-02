@@ -34,9 +34,9 @@ Dashboard.register('lofi', {
         </div>
       </div>
       <div class="controls">
-        <button data-a="prev" title="Previous station">⏮</button>
-        <button data-a="toggle" title="Play / pause">⏯</button>
-        <button data-a="next" title="Next station">⏭</button>
+        <button data-a="prev" title="Previous station"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><path d="M18 6.5v11a1 1 0 0 1-1.55.83L9 13.2V17a1 1 0 0 1-2 0V7a1 1 0 0 1 2 0v3.8l7.45-5.13A1 1 0 0 1 18 6.5z"/></svg></button>
+        <button data-a="toggle" title="Play / pause"><span class="i-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span><span class="i-pause"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></span></button>
+        <button data-a="next" title="Next station"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><path d="M6 6.5v11a1 1 0 0 0 1.55.83L15 13.2V17a1 1 0 0 0 2 0V7a1 1 0 0 0-2 0v3.8L7.55 5.67A1 1 0 0 0 6 6.5z"/></svg></button>
         <span class="vol"></span>
         <span class="hint">Space play/pause · ← → station · ↑ ↓ volume</span>
       </div>`;
@@ -54,7 +54,7 @@ Dashboard.register('lofi', {
       return list[s.channel];
     };
 
-    const showVolume = () => { $('.vol').textContent = `🔊 ${Math.round(audio.volume * 100)}%`; };
+    const showVolume = () => { $('.vol').textContent = `Vol ${Math.round(audio.volume * 100)}%`; };
     const setText = (title, artist) => { $('.title').textContent = title; $('.artist').textContent = artist || ''; };
     const showState = () => ctx.el.classList.toggle('playing', !audio.paused);
 
@@ -113,22 +113,33 @@ Dashboard.register('lofi', {
       b.onclick = () => ({ prev: () => change(-1), next: () => change(1), toggle })[b.dataset.a]();
     });
     // Only one player plays at a time: pause when another widget starts audio.
-    window.addEventListener('dashboard:audio-play', (e) => { if (e.detail !== audio) { s.wantPlaying = false; audio.pause(); } });
     audio.addEventListener('play', () => window.dispatchEvent(new CustomEvent('dashboard:audio-play', { detail: audio })));
 
-    document.addEventListener('keydown', (e) => {
+    const onKey = (e) => {
       if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
       if (e.key === ' ') { e.preventDefault(); toggle(); }
       else if (e.key === 'ArrowRight') change(1);
       else if (e.key === 'ArrowLeft') change(-1);
       else if (e.key === 'ArrowUp') volume(0.05);
       else if (e.key === 'ArrowDown') volume(-0.05);
+    };
+    document.addEventListener('keydown', onKey);
+    const onOtherPlay = (e) => { if (e.detail !== audio) { s.wantPlaying = false; audio.pause(); } };
+    window.addEventListener('dashboard:audio-play', onOtherPlay);
+    ctx.onCleanup(() => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('dashboard:audio-play', onOtherPlay);
+      clearTimeout(s.retryTimer);
+      clearTimeout(startTimer);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
     });
 
     s.load = load;
     showVolume();
     // If the first data request fails (offline), start the radio anyway.
-    setTimeout(() => { if (!s.started) { s.started = true; load(); } }, 8000);
+    const startTimer = setTimeout(() => { if (!s.started) { s.started = true; load(); } }, 8000);
   },
 
   render(body, data) {

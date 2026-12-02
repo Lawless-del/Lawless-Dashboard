@@ -28,7 +28,7 @@ Dashboard.register('worldradio', {
           <div class="wr-name muted">Pick a station below</div>
           <div class="wr-where muted"></div>
         </div>
-        <button class="wr-play" title="Play / pause">▶</button>
+        <button class="wr-play" title="Play / pause"><span class="i-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span><span class="i-pause"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></span></button>
         <button class="wr-fav" title="Save to favorites">☆</button>
       </div>
       <div class="wr-filters">
@@ -48,7 +48,6 @@ Dashboard.register('worldradio', {
 
     const showNow = () => {
       ctx.el.classList.toggle('playing', !audio.paused);
-      $('.wr-play').textContent = audio.paused ? '▶' : '⏸';
       $('.wr-fav').textContent = isFav(current) ? '★' : '☆';
       if (!current) return;
       $('.wr-name').textContent = current.name;
@@ -128,7 +127,14 @@ Dashboard.register('worldradio', {
       showNow();
     });
     // Only one player plays at a time.
-    window.addEventListener('dashboard:audio-play', (e) => { if (e.detail !== audio) audio.pause(); });
+    const onOtherPlay = (e) => { if (e.detail !== audio) audio.pause(); };
+    window.addEventListener('dashboard:audio-play', onOtherPlay);
+    ctx.onCleanup(() => {
+      window.removeEventListener('dashboard:audio-play', onOtherPlay);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    });
     audio.addEventListener('play', () => window.dispatchEvent(new CustomEvent('dashboard:audio-play', { detail: audio })));
 
     // Fill the country list, then load stations.

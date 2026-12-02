@@ -1,20 +1,30 @@
-// Builds the grid from config.json and keeps each widget refreshed.
+// Builds the grid from config.json, keeps each widget refreshed,
+// and lets the settings menu turn widgets on and off without reloading.
 (async function () {
   const D = window.Dashboard;
   const cfg = await window.dashboard.getConfig();
   console.log(`Config file: ${cfg.configPath}`);
   window.dashboard.onConfigChanged(() => location.reload());
 
-  // Theme and scale
-  const root = document.documentElement.style;
-  const disp = cfg.display || {};
-  root.setProperty('--scale', disp.scale || 1);
-  if (disp.accent) root.setProperty('--accent', disp.accent);
-  if (disp.background) root.setProperty('--bg', disp.background);
-  if (disp.theme === 'light') document.body.classList.add('theme-light');
-
   const banner = document.getElementById('banner');
   if (cfg.configError) { banner.textContent = cfg.configError; banner.hidden = false; }
+
+  // Colors, text size and background
+  const THEMES = window.Themes;
+  function applyDisplay(disp) {
+    const root = document.documentElement.style;
+    const preset = THEMES.presets[disp.preset] || null;
+    const t = { ...(preset || {}), ...stripUndefined({ accent: disp.accent, accent2: disp.accent2, background: disp.background, theme: disp.theme }) };
+    root.setProperty('--scale', disp.scale || 1);
+    for (const [k, v] of [['--accent', t.accent], ['--accent-2', t.accent2], ['--bg', t.background]]) {
+      if (v) root.setProperty(k, v); else root.removeProperty(k);
+    }
+    document.body.classList.toggle('theme-light', t.theme === 'light');
+    document.body.classList.toggle('static-bg', disp.animatedBackground === false);
+  }
+  function stripUndefined(o) { return Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== '')); }
+  cfg.display = cfg.display || {};
+  applyDisplay(cfg.display);
 
   // Load every script in renderer/widgets
   const files = await window.dashboard.listWidgets();
@@ -30,24 +40,36 @@
   const grid = document.getElementById('grid');
   grid.style.gridTemplateColumns = `repeat(${g.columns}, minmax(0, 1fr))`;
   grid.style.gridTemplateRows = `repeat(${g.rows}, minmax(0, 1fr))`;
-  if (g.gap != null) root.setProperty('--gap', `${g.gap}px`);
+  if (g.gap != null) document.documentElement.style.setProperty('--gap', `${g.gap}px`);
 
-  for (const w of cfg.widgets || []) {
-    if (w.enabled === false) continue;
+  const items = []; // widgets on screen: { el, index, pos, cleanup }
+
+  function mountWidget(index, { animate = true } = {}) {
+    const w = cfg.widgets[index];
     const def = D.widgets[w.type];
     const el = document.createElement('section');
     el.className = `widget ${w.type}`;
-    const p = w.position || {};
-    if (p.col) el.style.gridColumn = `${p.col} / span ${p.colSpan || 1}`;
-    if (p.row) el.style.gridRow = `${p.row} / span ${p.rowSpan || 1}`;
+    el.style.setProperty('--enter-delay', animate ? `${items.length * 70}ms` : '0ms');
+    el.addEventListener('animationend', (e) => { if (e.animationName === 'enter') el.classList.add('entered'); });
+    const pos = {
+      col: w.position?.col || 1, row: w.position?.row || 1,
+      colSpan: w.position?.colSpan || 1, rowSpan: w.position?.rowSpan || 1,
+    };
+    D.place(el, pos);
+    const cleanup = [];
+    const item = { el, index, pos, cleanup };
+    items.push(item);
+
     const title = w.title ?? w.options?.title ?? def?.title ?? w.type;
-    el.innerHTML = `${title ? `<h2><span>${D.esc(title)}</span><span class="sub"></span></h2>` : ''}<div class="body"></div>`;
+    const icon = D.icons[def?.icon || w.type] || '';
+    el.innerHTML = `${title ? `<h2><span class="ttl">${icon}<span>${D.esc(title)}</span></span><span class="sub"></span></h2>` : ''}<div class="body"></div>`;
     grid.appendChild(el);
+    window.LayoutEditor.attach(item);
     const body = el.querySelector('.body');
 
     if (!def) {
       body.innerHTML = `<div class="status error">No widget named "${D.esc(w.type)}".<br>Check renderer/widgets.</div>`;
-      continue;
+      return item;
     }
 
     const ctx = {
@@ -55,16 +77,18 @@
       el,
       setSubtitle: (t) => { const s = el.querySelector('h2 .sub'); if (s) s.textContent = t || ''; },
       refresh: null,
+      onCleanup: (fn) => cleanup.push(fn), // widgets register timers, audio and key listeners here
     };
 
     if (def.mount) def.mount(body, ctx);
-    if (!def.source) continue;
+    if (!def.source) return item;
 
-    if (!def.mount) body.innerHTML = '<div class="status">Loading…</div>';
+    if (!def.mount) body.innerHTML = '<div class="status"><div class="spinner"></div></div>';
     let hasData = false;
     const refresh = async () => {
       try {
         const data = await window.dashboard.getData(def.source, ctx.options);
+        if (!el.isConnected) return;
         def.render(body, data, ctx);
         hasData = true;
         el.querySelector('.stale')?.remove();
@@ -81,6 +105,27 @@
     };
     ctx.refresh = refresh;
     refresh();
-    setInterval(refresh, 1000 * (w.refreshSeconds || def.refreshSeconds || 300));
+    const timer = setInterval(refresh, 1000 * (w.refreshSeconds || def.refreshSeconds || 300));
+    cleanup.push(() => clearInterval(timer));
+    return item;
   }
+
+  function unmountWidget(index) {
+    const i = items.findIndex((it) => it.index === index);
+    if (i < 0) return;
+    const [item] = items.splice(i, 1);
+    item.cleanup.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+    const anim = item.el.animate(
+      [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.92)' }],
+      { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' },
+    );
+    anim.onfinish = () => item.el.remove();
+  }
+
+  window.LayoutEditor.init({ grid, columns: g.columns, rows: g.rows, items });
+  cfg.widgets = cfg.widgets || [];
+  cfg.widgets.forEach((w, index) => { if (w.enabled !== false) mountWidget(index); });
+
+  window.App = { cfg, items, grid, columns: g.columns, rows: g.rows, mountWidget, unmountWidget, applyDisplay };
+  window.Settings.init();
 })();

@@ -1,7 +1,7 @@
 // Clock and date. Options: hour12 (true), showSeconds (false), showDate (true), timeZone (e.g. "America/Chicago").
 Dashboard.register('clock', {
   title: '',
-  mount(body, { options: o }) {
+  mount(body, { options: o, onCleanup }) {
     const tick = () => {
       const now = new Date();
       const t = now.toLocaleTimeString([], {
@@ -13,6 +13,7 @@ Dashboard.register('clock', {
       body.innerHTML = `<div class="time">${time}<span class="ampm">${ampm}</span></div>${o.showDate !== false ? `<div class="date">${date}</div>` : ''}`;
     };
     tick();
-    setInterval(tick, 1000);
+    const t = setInterval(tick, 1000);
+    onCleanup(() => clearInterval(t));
   },
 });
