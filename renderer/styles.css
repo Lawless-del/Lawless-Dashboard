@@ -374,3 +374,28 @@ body.settings-open .settings { transform: none; }
 .settings .st-seg button.on { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #0b1020; }
 @container body (max-width: 26rem) { .stocks td.spark { display: none; } .stocks td { font-size: 1.15rem; } }
 @container body (max-width: 30rem) { .lofi .controls .hint { display: none; } }
+.settings .st-note { font-size: .85rem; color: var(--muted); margin-top: .5rem; }
+.settings .st-note.bad { color: var(--down); }
+.settings .st-loc-now { display: flex; align-items: center; gap: .6rem; font-size: 1.15rem; font-weight: 600; margin-bottom: .7rem; }
+.settings .st-loc-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings .st-loc-search { display: flex; gap: .5rem; }
+.settings .st-loc-search input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; background: var(--faint); color: var(--text);
+  border: 1px solid var(--card-border); border-radius: .8rem; padding: .5rem .8rem; outline: none; }
+.settings .st-loc-search input:focus { border-color: var(--accent); }
+.settings .st-loc-search button { font-size: .95rem; padding: .45rem 1rem; }
+.settings .st-loc-results { display: flex; flex-direction: column; gap: .35rem; margin-top: .5rem; }
+.settings .st-loc-hit { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left;
+  background: var(--faint); color: var(--text); border: 1px solid var(--card-border); border-radius: .8rem; padding: .5rem .8rem; font-weight: 400; }
+.settings .st-loc-hit span { font-size: .8rem; color: var(--muted); }
+.settings .st-loc-hit:hover { border-color: var(--accent); }
+.settings .st-displays { display: flex; flex-direction: column; gap: .45rem; }
+.settings .st-display { display: flex; align-items: center; gap: .8rem; text-align: left; background: var(--faint); color: var(--text);
+  border: 1px solid var(--card-border); border-radius: 1rem; padding: .6rem .8rem; font-weight: 400; }
+.settings .st-display.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.settings .st-dnum { width: 2.2rem; height: 2.2rem; border-radius: .6rem; display: grid; place-items: center; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #0b1020; }
+.settings .st-dmeta { flex: 1; display: flex; flex-direction: column; }
+.settings .st-dmeta span { font-size: .82rem; color: var(--muted); }
+.settings .st-dnow { font-size: .75rem; font-weight: 700; color: var(--accent); }
+.settings .st-identify { margin-top: .6rem; font-size: .9rem; padding: .4rem 1rem; background: var(--faint); color: var(--text); }
+.settings .st-identify[hidden] { display: none; }

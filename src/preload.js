@@ -8,4 +8,9 @@ contextBridge.exposeInMainWorld('dashboard', {
   openConfigFile: () => ipcRenderer.invoke('config:open'),
   getData: (source, options) => ipcRenderer.invoke('data:get', source, options),
   onConfigChanged: (cb) => ipcRenderer.on('config:changed', cb),
+  searchPlaces: (q) => ipcRenderer.invoke('location:search', q),
+  listDisplays: () => ipcRenderer.invoke('displays:list'),
+  identifyDisplays: () => ipcRenderer.invoke('displays:identify'),
+  moveToDisplay: (id) => ipcRenderer.invoke('displays:move', id),
+  onDisplaysChanged: (cb) => ipcRenderer.on('displays:changed', cb),
 });

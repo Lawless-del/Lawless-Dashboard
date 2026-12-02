@@ -53,6 +53,27 @@ async function geocode(location) {
   return place;
 }
 
+// Place search for the Settings menu: up to 8 matches for a name such as "Vincennes" or "Vincennes, IN".
+async function searchPlaces(q) {
+  const [city, ...rest] = q.split(',').map((p) => p.trim()).filter(Boolean);
+  if (!city) return [];
+  const region = rest.join(' ').toLowerCase();
+  const regionFull = (US_STATES[region.toUpperCase()] || region).toLowerCase();
+  const { json } = await getJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=20&language=en&format=json`);
+  let results = json.results || [];
+  if (region) {
+    const matching = results.filter((r) => [r.admin1, r.country, r.country_code]
+      .filter(Boolean).some((v) => v.toLowerCase() === regionFull || v.toLowerCase() === region));
+    if (matching.length) results = matching;
+  }
+  return results.slice(0, 8).map((r) => ({
+    name: [r.name, r.admin1 && r.admin1 !== r.name ? r.admin1 : null, r.country_code === 'US' ? null : r.country].filter(Boolean).join(', '),
+    detail: [r.admin2, r.country].filter(Boolean).join(', '),
+    latitude: r.latitude,
+    longitude: r.longitude,
+  }));
+}
+
 // A widget's location: latitude + longitude if given, otherwise a place name.
 async function resolvePlace(opts) {
   return opts.latitude != null
@@ -250,4 +271,4 @@ const { sky: skyImpl } = require('./space');
 const flights = (opts, secrets) => flightsImpl(opts, secrets, { resolvePlace, getJson });
 const sky = (opts, secrets) => skyImpl(opts, secrets, { resolvePlace, getJson });
 
-module.exports = { weather, stocks, solarwinds, lofi, worldradio, flights, sky };
+module.exports = { weather, stocks, solarwinds, lofi, worldradio, flights, sky, searchPlaces };

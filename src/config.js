@@ -57,7 +57,8 @@ function watch(onChange) {
 // Saves changes made on screen (layout editor, settings menu) back into config.json,
 // keeping everything else in the file (keys, comments, secrets) as it was.
 // patch: { display: {...}, grid: { columns, rows }, widgets: [{ index, position?, enabled? }], add: { type, options, position } }
-const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground'];
+const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground', 'monitor', 'monitorId'];
+const LOCATION_WIDGETS = ['weather', 'flights', 'sky'];
 
 function savePatch(patch) {
   const p = resolvePath();
@@ -83,6 +84,24 @@ function savePatch(patch) {
     }
     if (enabled === true) delete w.enabled;
     else if (enabled === false) w.enabled = false;
+  }
+  // One location for every place-based widget (set in Settings).
+  if (patch.location) {
+    const l = patch.location;
+    raw.location = { name: String(l.name || '').slice(0, 120) };
+    if (Number.isFinite(l.latitude) && Number.isFinite(l.longitude)) {
+      raw.location.latitude = Math.round(l.latitude * 1e4) / 1e4;
+      raw.location.longitude = Math.round(l.longitude * 1e4) / 1e4;
+    }
+    // Widgets with their own place would ignore it, so they now follow this one.
+    for (const w of raw.widgets || []) {
+      if (!LOCATION_WIDGETS.includes(w.type) || !w.options) continue;
+      for (const k of ['location', 'latitude', 'longitude', 'label']) delete w.options[k];
+    }
+  }
+  if (patch.units === 'imperial' || patch.units === 'metric') {
+    raw.units = patch.units;
+    for (const w of raw.widgets || []) if (LOCATION_WIDGETS.includes(w.type) && w.options) delete w.options.units;
   }
   if (patch.grid) {
     raw.grid = raw.grid || {};

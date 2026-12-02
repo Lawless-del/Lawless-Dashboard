@@ -54,7 +54,7 @@
     const pos = D.toFine(w.position);
     D.place(el, pos);
     const cleanup = [];
-    const item = { el, index, pos, cleanup };
+    const item = { el, index, pos, cleanup, type: w.type, ctx: null };
     items.push(item);
 
     const title = w.title ?? w.options?.title ?? def?.title ?? w.type;
@@ -76,6 +76,7 @@
       refresh: null,
       onCleanup: (fn) => cleanup.push(fn), // widgets register timers, audio and key listeners here
     };
+    item.ctx = ctx;
 
     if (def.mount) def.mount(body, ctx);
     if (!def.source) return item;
@@ -124,6 +125,20 @@
   cfg.widgets = cfg.widgets || [];
   cfg.widgets.forEach((w, index) => { if (w.enabled !== false) mountWidget(index); });
 
-  window.App = { cfg, items, grid, columns: g.columns, rows: g.rows, mountWidget, unmountWidget, applyDisplay };
+  // After the location or units change in Settings: drop each widget's own place and reload its data.
+  const LOCATION_WIDGETS = ['weather', 'flights', 'sky'];
+  function refreshLocationWidgets() {
+    for (const w of cfg.widgets) {
+      if (!LOCATION_WIDGETS.includes(w.type) || !w.options) continue;
+      for (const k of ['location', 'latitude', 'longitude', 'label', 'units']) delete w.options[k];
+    }
+    for (const it of items) {
+      if (!LOCATION_WIDGETS.includes(it.type) || !it.ctx?.refresh) continue;
+      for (const k of ['location', 'latitude', 'longitude', 'label', 'units']) delete it.ctx.options[k];
+      it.ctx.refresh();
+    }
+  }
+
+  window.App = { cfg, items, grid, columns: g.columns, rows: g.rows, mountWidget, unmountWidget, applyDisplay, refreshLocationWidgets };
   window.Settings.init();
 })();

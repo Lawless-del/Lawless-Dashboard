@@ -10,10 +10,65 @@ const sources = require('./sources');
 
 let win = null;
 
+// ---- Monitors ----
+// display.monitorId (saved from Settings) wins; display.monitor is the screen number (0 = first).
+function chosenDisplay(cfg) {
+  const displays = screen.getAllDisplays();
+  return displays.find((d) => d.id === cfg.display?.monitorId)
+    || displays[cfg.display?.monitor ?? 0]
+    || screen.getPrimaryDisplay();
+}
+
+function listDisplays() {
+  const primary = screen.getPrimaryDisplay().id;
+  const current = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()).id : null;
+  return screen.getAllDisplays().map((d, i) => ({
+    id: d.id,
+    number: i + 1,
+    label: d.label || '',
+    width: Math.round(d.size.width * d.scaleFactor),
+    height: Math.round(d.size.height * d.scaleFactor),
+    primary: d.id === primary,
+    current: d.id === current,
+  }));
+}
+
+function moveToDisplay(d) {
+  if (!win || win.isDestroyed()) return;
+  const full = win.isFullScreen();
+  let done = false;
+  const place = () => {
+    if (done || win.isDestroyed()) return;
+    done = true;
+    win.setBounds(d.bounds);
+    if (full) setTimeout(() => !win.isDestroyed() && win.setFullScreen(true), 150);
+  };
+  if (full) {
+    // Leave fullscreen first (Windows won't move a fullscreen window), then go fullscreen on the new screen.
+    win.once('leave-full-screen', () => setTimeout(place, 100));
+    setTimeout(place, 800); // in case the event never comes
+    win.setFullScreen(false);
+  } else place();
+}
+
+// Shows a big number on every screen for a couple of seconds, so you can tell them apart.
+function identifyDisplays() {
+  screen.getAllDisplays().forEach((d, i) => {
+    const w = new BrowserWindow({
+      x: d.bounds.x + Math.round(d.bounds.width / 2) - 160, y: d.bounds.y + Math.round(d.bounds.height / 2) - 160,
+      width: 320, height: 320, frame: false, transparent: true, alwaysOnTop: true, focusable: false,
+      skipTaskbar: true, resizable: false, webPreferences: { sandbox: true },
+    });
+    const html = `<body style="margin:0;display:grid;place-items:center;height:100vh;background:rgba(10,14,26,.85);border-radius:40px;
+      font:700 200px 'Segoe UI',sans-serif;color:#6ee7ff">${i + 1}</body>`;
+    w.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    setTimeout(() => !w.isDestroyed() && w.close(), 2500);
+  });
+}
+
 function createWindow() {
   const cfg = config.load();
-  const displays = screen.getAllDisplays();
-  const target = displays[cfg.display?.monitor ?? 0] || screen.getPrimaryDisplay();
+  const target = chosenDisplay(cfg);
   const { x, y, width, height } = target.bounds;
 
   win = new BrowserWindow({
@@ -49,6 +104,18 @@ function createWindow() {
 
   // Reload the page whenever config.json is saved.
   config.watch(() => win && !win.isDestroyed() && win.webContents.send('config:changed'));
+
+  // Monitors plugged in or unplugged: update Settings, and go back to the chosen
+  // monitor if it has just been reconnected.
+  const onDisplays = () => {
+    if (!win || win.isDestroyed()) return;
+    win.webContents.send('displays:changed');
+    const want = config.load().display?.monitorId;
+    const d = screen.getAllDisplays().find((x) => x.id === want);
+    if (d && screen.getDisplayMatching(win.getBounds()).id !== d.id) moveToDisplay(d);
+  };
+  screen.on('display-added', onDisplays);
+  screen.on('display-removed', onDisplays);
 }
 
 // ---- IPC: the page asks, the main process answers ----
@@ -68,11 +135,40 @@ ipcMain.handle('widgets:list', () => {
   return fs.readdirSync(dir).filter((f) => f.endsWith('.js'));
 });
 
+// Widgets that use a place. They follow the location set in Settings unless they have their own.
+const LOCATION_SOURCES = new Set(['weather', 'flights', 'sky']);
+
 // Generic data fetch: data:get('weather', options) -> sources.weather(options, secrets)
 ipcMain.handle('data:get', async (_e, source, options) => {
   const fn = sources[source];
   if (!fn) throw new Error(`Unknown data source "${source}"`);
-  return fn(options || {}, config.load().secrets || {});
+  const cfg = config.load();
+  const opts = { ...(options || {}) };
+  if (LOCATION_SOURCES.has(source)) {
+    const loc = cfg.location || {};
+    if (!opts.location && opts.latitude == null) {
+      if (loc.latitude != null) {
+        opts.latitude = loc.latitude;
+        opts.longitude = loc.longitude;
+        opts.label = opts.label || loc.name;
+      } else if (loc.name) opts.location = loc.name;
+    }
+    if (!opts.units && cfg.units) opts.units = cfg.units;
+  }
+  return fn(opts, cfg.secrets || {});
+});
+
+// Settings menu: find places by name, and pick the monitor.
+ipcMain.handle('location:search', (_e, q) => sources.searchPlaces(String(q || '')));
+ipcMain.handle('displays:list', () => listDisplays());
+ipcMain.handle('displays:identify', () => identifyDisplays());
+ipcMain.handle('displays:move', (_e, id) => {
+  const displays = screen.getAllDisplays();
+  const i = displays.findIndex((d) => d.id === id);
+  if (i < 0) throw new Error('That screen is no longer connected');
+  config.savePatch({ display: { monitorId: id, monitor: i } });
+  moveToDisplay(displays[i]);
+  return true;
 });
 
 app.whenReady().then(createWindow);

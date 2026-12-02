@@ -1,5 +1,12 @@
 {
   "_comment": "Copy this file to config.json and edit it. The app reloads automatically when you save.",
+  "location": {
+    "name": "Chicago, Illinois",
+    "latitude": 41.85,
+    "longitude": -87.65,
+    "_help": "Used by Weather, Flight Radar and Space & Sky. Easiest to set in Settings (press S)."
+  },
+  "units": "imperial",
   "display": {
     "monitor": 0,
     "fullscreen": true,
@@ -39,8 +46,6 @@
       },
       "refreshSeconds": 600,
       "options": {
-        "location": "Chicago",
-        "units": "imperial",
         "days": 4
       }
     },
@@ -142,9 +147,7 @@
       },
       "refreshSeconds": 240,
       "options": {
-        "location": "Chicago",
         "radiusKm": 60,
-        "units": "imperial",
         "_help": "Planes within radiusKm of the location, from the free OpenSky Network. Turn on in Settings (S)."
       }
     },
@@ -159,7 +162,6 @@
       },
       "refreshSeconds": 900,
       "options": {
-        "location": "Chicago",
         "showPicture": true,
         "_help": "NASA picture of the day, moon phase, sunrise/sunset and ISS passes. Turn on in Settings (S)."
       }

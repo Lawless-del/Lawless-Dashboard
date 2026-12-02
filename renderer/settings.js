@@ -1,4 +1,4 @@
-// Settings menu: turn widgets on and off, pick a color theme, change text size.
+// Settings menu: location, which screen to show on, widgets on/off, color theme, text size and grid.
 // Open it with the gear button (move the mouse to show it) or press S. Changes save to config.json.
 window.Settings = (() => {
   const D = window.Dashboard;
@@ -99,6 +99,75 @@ window.Settings = (() => {
     render();
   }
 
+  // ---- Location (shared by weather, flight radar and space & sky) ----
+  const currentLocationName = () => {
+    const { cfg } = window.App;
+    if (cfg.location?.name) return cfg.location.name;
+    const w = cfg.widgets.find((x) => x.type === 'weather' && x.options?.location);
+    return w ? w.options.location : 'Not set';
+  };
+  const currentUnits = () => {
+    const { cfg } = window.App;
+    return cfg.units || cfg.widgets.find((x) => x.type === 'weather')?.options?.units || 'imperial';
+  };
+
+  async function searchLocation() {
+    const input = panel.querySelector('.st-loc-q');
+    const out = panel.querySelector('.st-loc-results');
+    const q = input.value.trim();
+    if (!q) return;
+    out.innerHTML = '<div class="st-note">Searching…</div>';
+    try {
+      const results = await window.dashboard.searchPlaces(q);
+      out.innerHTML = results.length
+        ? results.map((r, i) => `<button class="st-loc-hit" data-i="${i}"><b>${D.esc(r.name)}</b><span>${D.esc(r.detail)}</span></button>`).join('')
+        : '<div class="st-note">No places found. Try "City, State" or "City, Country".</div>';
+      out._results = results;
+    } catch (e) {
+      out.innerHTML = `<div class="st-note bad">${D.esc(String(e.message).replace(/^.*?Error: /, ''))}</div>`;
+    }
+  }
+
+  async function setLocation(place) {
+    const { cfg, refreshLocationWidgets } = window.App;
+    const units = currentUnits();
+    cfg.location = { name: place.name, latitude: place.latitude, longitude: place.longitude };
+    cfg.units = units;
+    await window.dashboard.saveConfig({ location: cfg.location, units });
+    refreshLocationWidgets();
+    panel.querySelector('.st-loc-results').innerHTML = '';
+    panel.querySelector('.st-loc-q').value = '';
+    window.LayoutEditor.toast(`Location set to ${place.name}`);
+    render();
+  }
+
+  async function setUnits(units) {
+    const { cfg, refreshLocationWidgets } = window.App;
+    cfg.units = units;
+    await window.dashboard.saveConfig({ units });
+    refreshLocationWidgets();
+    render();
+  }
+
+  // ---- Monitors ----
+  async function renderDisplays() {
+    const box = panel.querySelector('.st-displays');
+    let list = [];
+    try { list = await window.dashboard.listDisplays(); } catch { /* ignore */ }
+    if (list.length <= 1) {
+      box.innerHTML = '<div class="st-note">Only one screen is connected. Plug in your TV and it shows up here.</div>';
+      panel.querySelector('.st-identify').hidden = true;
+      return;
+    }
+    panel.querySelector('.st-identify').hidden = false;
+    box.innerHTML = list.map((d) => `
+      <button class="st-display${d.current ? ' on' : ''}" data-display="${d.id}">
+        <span class="st-dnum">${d.number}</span>
+        <span class="st-dmeta"><b>${D.esc(d.label || `Screen ${d.number}`)}</b><span>${d.width} × ${d.height}${d.primary ? ' · main' : ''}</span></span>
+        ${d.current ? '<span class="st-dnow">Showing here</span>' : ''}
+      </button>`).join('');
+  }
+
   function render() {
     if (!panel) return;
     const { cfg, items } = window.App;
@@ -126,6 +195,9 @@ window.Settings = (() => {
     const { cols, rows } = window.LayoutEditor.size();
     panel.querySelector('.st-cols').textContent = cols;
     panel.querySelector('.st-rows').textContent = rows;
+    panel.querySelector('.st-loc-name').textContent = currentLocationName();
+    const units = currentUnits();
+    panel.querySelectorAll('[data-units]').forEach((b) => b.classList.toggle('on', b.dataset.units === units));
     const snap = window.LayoutEditor.snap();
     panel.querySelectorAll('[data-snap]').forEach((b) => b.classList.toggle('on', Number(b.dataset.snap) === snap));
 
@@ -154,7 +226,7 @@ window.Settings = (() => {
     open = on;
     if (on && window.LayoutEditor.isEditing()) window.LayoutEditor.setEditing(false);
     document.body.classList.toggle('settings-open', on);
-    if (on) render();
+    if (on) { render(); renderDisplays(); }
   }
 
   function init() {
@@ -163,6 +235,16 @@ window.Settings = (() => {
     panel.innerHTML = `
       <header><h3>Settings</h3><button class="st-close" title="Close (Esc)">✕</button></header>
       <div class="st-scroll">
+        <section><h4>Location</h4>
+          <div class="st-loc-now"><span class="st-pin">📍</span><span class="st-loc-name"></span>
+            <span class="st-seg st-units"><button data-units="imperial">°F</button><button data-units="metric">°C</button></span></div>
+          <div class="st-loc-search"><input class="st-loc-q" placeholder="Search a city, e.g. Vincennes, IN" spellcheck="false"><button class="st-loc-go">Search</button></div>
+          <div class="st-loc-results"></div>
+          <div class="st-note">Used by Weather, Flight Radar and Space &amp; Sky.</div>
+        </section>
+        <section><h4>Screen</h4><div class="st-displays"></div>
+          <button class="st-identify ghost" hidden>Identify screens</button>
+        </section>
         <section><h4>Widgets</h4><div class="st-widgets"></div></section>
         <section><h4>Theme</h4><div class="st-themes"></div>
           <div class="st-custom">
@@ -220,7 +302,22 @@ window.Settings = (() => {
       const preset = e.target.closest('[data-preset]');
       const gridBtn = e.target.closest('[data-grid]');
       const snapBtn = e.target.closest('[data-snap]');
-      if (snapBtn) {
+      const hit = e.target.closest('.st-loc-hit');
+      const disp = e.target.closest('[data-display]');
+      const unitsBtn = e.target.closest('[data-units]');
+      if (hit) {
+        setLocation(panel.querySelector('.st-loc-results')._results[Number(hit.dataset.i)]);
+      } else if (e.target.closest('.st-loc-go')) {
+        searchLocation();
+      } else if (unitsBtn) {
+        setUnits(unitsBtn.dataset.units);
+      } else if (disp) {
+        window.dashboard.moveToDisplay(Number(disp.dataset.display))
+          .then(() => setTimeout(renderDisplays, 900))
+          .catch((err) => window.LayoutEditor.toast(String(err.message).replace(/^.*?Error: /, ''), true));
+      } else if (e.target.closest('.st-identify')) {
+        window.dashboard.identifyDisplays();
+      } else if (snapBtn) {
         const n = Number(snapBtn.dataset.snap);
         window.LayoutEditor.setSnap(n);
         window.App.cfg.grid = { ...(window.App.cfg.grid || {}), snap: n };
@@ -238,6 +335,9 @@ window.Settings = (() => {
       else if (e.target.closest('.st-arrange')) { setOpen(false); window.LayoutEditor.setEditing(true); }
       else if (e.target.closest('.st-file')) window.dashboard.openConfigFile();
     });
+
+    panel.querySelector('.st-loc-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchLocation(); });
+    window.dashboard.onDisplaysChanged(() => { if (open) renderDisplays(); });
 
     document.getElementById('settings-toggle').onclick = () => setOpen(!open);
     document.addEventListener('keydown', (e) => {

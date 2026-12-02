@@ -32,7 +32,7 @@ Or from a terminal: `npm install` then `npm start`.
 
 ### Show it on the TV
 
-Set `display.monitor` to the TV's screen number (`0` is the main screen, `1` the second, and so on). If text is too small or too big from the couch, change the text size in Settings (or `display.scale`, for example `1.4`).
+Open Settings (press **S**) and pick your TV under **Screen**. The dashboard moves there right away and remembers it, and it goes back there if the TV is unplugged and plugged in again. **Identify screens** shows a big number on each one. (In `config.json` this is `display.monitorId`, or `display.monitor` for the screen number, `0` being the first.) If text is too small or too big from the couch, change the text size in Settings (or `display.scale`, for example `1.4`).
 
 To start it when the PC boots, press Win+R, type `shell:startup`, and put a shortcut to `start-dashboard.bat` in that folder.
 
@@ -51,6 +51,8 @@ The new layout is saved to `config.json` right away. Press **E** or **Esc** when
 
 Press **S**, or move the mouse and click the gear icon.
 
+- **Location:** search for your city once, and Weather, Flight Radar and Space & Sky all use it. Switch between °F and °C here too.
+- **Screen:** choose which monitor the dashboard shows on.
 - **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it.
 - **Theme:** pick one of 8 color themes (Midnight, Aurora, Sunset, Ocean, Ember, Grape, Graphite, Daylight), or choose your own accent colors.
 - **Display:** text size, grid columns and rows (add a row to make room for more widgets), snap step for arranging, and whether the background slowly moves.
@@ -74,9 +76,12 @@ Move a widget by changing `col` and `row`, make it bigger with `colSpan` and `ro
 ### Clock
 Options: `hour12`, `showSeconds`, `showDate`, `timeZone` (for example `"America/Chicago"`).
 
+### Location
+Set it in Settings. In `config.json` it's the top-level `location` (`name`, plus `latitude` and `longitude`) and `units` (`"imperial"` or `"metric"`). A widget can still have its own `location` in its options to show a different place; setting the location in Settings clears those so everything follows one place.
+
 ### Weather
 Uses [Open-Meteo](https://open-meteo.com), so no API key is needed.
-Options: `location` (a city name such as `"Austin, TX"`), or `latitude` and `longitude`; `units` (`"imperial"` or `"metric"`); `days` (forecast days); `label` (name to show).
+Options: `days` (forecast days), and optionally its own `location` (a city name such as `"Austin, TX"`, or `latitude` and `longitude`), `units` and `label`.
 
 ### Stocks
 Uses Yahoo Finance by default, with no key. Indexes use a `^` prefix: `^GSPC` (S&P 500), `^IXIC` (Nasdaq), `^DJI` (Dow).
@@ -113,7 +118,7 @@ Some stations in the directory go offline. If one doesn't play, pick another.
 ### Flight radar
 Planes near you on a radar, with the closest ones listed by callsign, altitude, speed and distance. Data comes from the [OpenSky Network](https://opensky-network.org), a free, community-run network of aircraft receivers. Between updates the planes keep moving along their heading, so the radar stays smooth.
 
-Options: `location` (or `latitude` and `longitude`), `radiusKm` (default 60), `units` (`"imperial"` for feet and knots, or `"metric"`), `labels` (how many planes get a name on the radar, default 4) and `showGround`.
+Options: `radiusKm` (default 60), and optionally its own `location` and `units` (`"imperial"` for feet and knots, or `"metric"`), `labels` (how many planes get a name on the radar, default 4) and `showGround`.
 
 Without an account OpenSky allows about 400 updates a day, so the widget refreshes every 4 minutes. For faster updates, create a free OpenSky account, add an API client under your account page, put its `clientId` and `clientSecret` in `secrets.opensky`, and set the widget's `refreshSeconds` to `60`.
 
@@ -125,7 +130,7 @@ Coverage depends on volunteers' receivers, so rural areas may show fewer planes 
 - **Sunrise, sunset** and hours of daylight ([Open-Meteo](https://open-meteo.com)).
 - **ISS passes:** the next times the International Space Station goes over you, how high it gets and which way it moves. It's calculated from the station's published orbit ([CelesTrak](https://celestrak.org)). "Look up" means it passes after dark, which is the best time to see it.
 
-Options: `location` (or `latitude` and `longitude`), `showPicture` (true), `minElevation` (lowest pass to count, default 10°).
+Options: `showPicture` (true), `minElevation` (lowest pass to count, default 10°).
 
 NASA's shared `DEMO_KEY` is used by default. If the picture stops loading, get a free key at [api.nasa.gov](https://api.nasa.gov) and put it in `secrets.nasa.apiKey`.
 
