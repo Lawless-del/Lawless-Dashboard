@@ -4,7 +4,32 @@ window.Dashboard = {
   widgets: {},
   register(type, def) { this.widgets[type] = def; },
 
-  // Put an element in its grid cell(s).
+  // The screen grid is split into eighths of a cell, so widgets can be sized finely.
+  // config.json keeps positions in whole cells (fractions allowed, e.g. colSpan 2.5);
+  // on screen everything is in eighths ("fine" units).
+  F: 8,
+  toFine(p) {
+    const F = this.F;
+    return {
+      col: Math.round(((p?.col || 1) - 1) * F) + 1,
+      row: Math.round(((p?.row || 1) - 1) * F) + 1,
+      colSpan: Math.max(1, Math.round((p?.colSpan || 1) * F)),
+      rowSpan: Math.max(1, Math.round((p?.rowSpan || 1) * F)),
+    };
+  },
+  toCoarse(f) {
+    const F = this.F;
+    const r = (v) => Math.round(v * 1000) / 1000;
+    return { col: r((f.col - 1) / F + 1), row: r((f.row - 1) / F + 1), colSpan: r(f.colSpan / F), rowSpan: r(f.rowSpan / F) };
+  },
+  // "2½" style labels for sizes in cells
+  cells(fine) {
+    const whole = Math.floor(fine / this.F);
+    const frac = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'][fine % this.F];
+    return `${whole || (frac ? '' : '0')}${frac}`;
+  },
+
+  // Put an element in its grid area (fine units).
   place(el, p) {
     el.style.gridColumn = `${p.col} / span ${p.colSpan}`;
     el.style.gridRow = `${p.row} / span ${p.rowSpan}`;

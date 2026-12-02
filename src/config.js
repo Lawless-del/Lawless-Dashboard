@@ -74,9 +74,11 @@ function savePatch(patch) {
     const w = raw.widgets?.[index];
     if (!w) continue;
     if (position) {
+      // Whole cells, with fractions down to eighths (e.g. colSpan 2.5).
+      const eighth = (v) => Math.round(Number(v) * 8) / 8;
       w.position = {
-        col: Math.round(position.col), row: Math.round(position.row),
-        colSpan: Math.round(position.colSpan), rowSpan: Math.round(position.rowSpan),
+        col: eighth(position.col), row: eighth(position.row),
+        colSpan: eighth(position.colSpan), rowSpan: eighth(position.rowSpan),
       };
     }
     if (enabled === true) delete w.enabled;
@@ -88,6 +90,7 @@ function savePatch(patch) {
       const v = Math.round(Number(patch.grid[k]));
       if (v >= 1 && v <= 12) raw.grid[k] = v;
     }
+    if ([1, 2, 4, 8].includes(Number(patch.grid.snap))) raw.grid.snap = Number(patch.grid.snap);
   }
   // Add a widget that wasn't in config.json yet (from the settings menu). Returns its index.
   let added = null;

@@ -38,8 +38,8 @@
   // Grid
   const g = cfg.grid || { columns: 4, rows: 3 };
   const grid = document.getElementById('grid');
-  grid.style.gridTemplateColumns = `repeat(${g.columns}, minmax(0, 1fr))`;
-  grid.style.gridTemplateRows = `repeat(${g.rows}, minmax(0, 1fr))`;
+  grid.style.gridTemplateColumns = `repeat(${g.columns * D.F}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${g.rows * D.F}, minmax(0, 1fr))`;
   if (g.gap != null) document.documentElement.style.setProperty('--gap', `${g.gap}px`);
 
   const items = []; // widgets on screen: { el, index, pos, cleanup }
@@ -51,10 +51,7 @@
     el.className = `widget ${w.type}`;
     el.style.setProperty('--enter-delay', animate ? `${items.length * 70}ms` : '0ms');
     el.addEventListener('animationend', (e) => { if (e.animationName === 'enter') el.classList.add('entered'); });
-    const pos = {
-      col: w.position?.col || 1, row: w.position?.row || 1,
-      colSpan: w.position?.colSpan || 1, rowSpan: w.position?.rowSpan || 1,
-    };
+    const pos = D.toFine(w.position);
     D.place(el, pos);
     const cleanup = [];
     const item = { el, index, pos, cleanup };
@@ -123,7 +120,7 @@
     anim.onfinish = () => item.el.remove();
   }
 
-  window.LayoutEditor.init({ grid, columns: g.columns, rows: g.rows, items });
+  window.LayoutEditor.init({ grid, columns: g.columns, rows: g.rows, snap: g.snap, items });
   cfg.widgets = cfg.widgets || [];
   cfg.widgets.forEach((w, index) => { if (w.enabled !== false) mountWidget(index); });
 

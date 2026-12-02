@@ -10,7 +10,9 @@
   "grid": {
     "columns": 6,
     "rows": 3,
-    "gap": 24
+    "gap": 24,
+    "snap": 4,
+    "_snapHelp": "Arrange-mode snap step: 1 (whole cells), 2 (halves), 4 (quarters) or 8 (eighths)"
   },
   "widgets": [
     {

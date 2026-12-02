@@ -31,20 +31,16 @@ window.Settings = (() => {
     const { cfg, items, mountWidget, unmountWidget } = window.App;
     const w = cfg.widgets[index];
     if (on) {
-      const pref = {
-        col: w.position?.col || 1, row: w.position?.row || 1,
-        colSpan: w.position?.colSpan || 1, rowSpan: w.position?.rowSpan || 1,
-      };
-      const spot = window.LayoutEditor.findFreeSpot(pref);
+      const spot = window.LayoutEditor.findFreeSpot(D.toFine(w.position));
       if (!spot) {
         window.LayoutEditor.toast(`No free space for ${widgetName(w)}. Turn something off or shrink a widget first.`, true);
         render();
         return;
       }
-      w.position = spot;
+      w.position = D.toCoarse(spot);
       delete w.enabled;
       mountWidget(index, { animate: false });
-      await window.dashboard.saveConfig({ widgets: [{ index, enabled: true, position: spot }] });
+      await window.dashboard.saveConfig({ widgets: [{ index, enabled: true, position: w.position }] });
       window.LayoutEditor.toast(`${widgetName(w)} on`);
     } else {
       w.enabled = false;
@@ -66,7 +62,7 @@ window.Settings = (() => {
     const { cfg, mountWidget } = window.App;
     const def = D.widgets[type];
     const [colSpan, rowSpan] = def.defaultSize || [2, 1];
-    const spot = window.LayoutEditor.findFreeSpot({ col: 1, row: 1, colSpan, rowSpan });
+    const spot = window.LayoutEditor.findFreeSpot(D.toFine({ col: 1, row: 1, colSpan, rowSpan }));
     if (!spot) {
       window.LayoutEditor.toast('No free space. Turn a widget off, shrink one, or add a row under Display.', true);
       render();
@@ -77,8 +73,9 @@ window.Settings = (() => {
     const options = { ...(def.defaults || {}) };
     for (const k of ['location', 'latitude', 'longitude', 'units']) if (weather[k] != null && options[k] == null) options[k] = weather[k];
     try {
-      const { added } = await window.dashboard.saveConfig({ add: { type, options, position: spot } });
-      cfg.widgets[added] = { type, position: spot, options };
+      const position = D.toCoarse(spot);
+      const { added } = await window.dashboard.saveConfig({ add: { type, options, position } });
+      cfg.widgets[added] = { type, position, options };
       mountWidget(added, { animate: false });
       window.LayoutEditor.toast(`${NAMES[type] || def.title || type} added`);
     } catch (e) {
@@ -129,6 +126,8 @@ window.Settings = (() => {
     const { cols, rows } = window.LayoutEditor.size();
     panel.querySelector('.st-cols').textContent = cols;
     panel.querySelector('.st-rows').textContent = rows;
+    const snap = window.LayoutEditor.snap();
+    panel.querySelectorAll('[data-snap]').forEach((b) => b.classList.toggle('on', Number(b.dataset.snap) === snap));
 
     panel.querySelector('.st-themes').innerHTML = Object.entries(presets).map(([key, t]) => `
       <button class="st-theme${key === activePreset ? ' on' : ''}" data-preset="${key}" title="${D.esc(t.name)}"
@@ -179,6 +178,8 @@ window.Settings = (() => {
             <span class="st-step"><button data-grid="-1,0">−</button><b class="st-cols"></b><button data-grid="1,0">+</button></span></div>
           <div class="st-row"><span class="st-name">Grid rows</span>
             <span class="st-step"><button data-grid="0,-1">−</button><b class="st-rows"></b><button data-grid="0,1">+</button></span></div>
+          <div class="st-row"><span class="st-name">Snap to</span>
+            <span class="st-seg">${[[1, 'Whole'], [2, '½'], [4, '¼'], [8, '⅛']].map(([n, l]) => `<button data-snap="${n}">${l}</button>`).join('')}</span></div>
           <label class="st-row"><span class="st-name">Moving background</span><input type="checkbox" class="st-switch" data-k="animatedBackground"></label>
         </section>
       </div>
@@ -218,7 +219,14 @@ window.Settings = (() => {
     panel.addEventListener('click', (e) => {
       const preset = e.target.closest('[data-preset]');
       const gridBtn = e.target.closest('[data-grid]');
-      if (gridBtn) {
+      const snapBtn = e.target.closest('[data-snap]');
+      if (snapBtn) {
+        const n = Number(snapBtn.dataset.snap);
+        window.LayoutEditor.setSnap(n);
+        window.App.cfg.grid = { ...(window.App.cfg.grid || {}), snap: n };
+        window.dashboard.saveConfig({ grid: { snap: n } });
+        render();
+      } else if (gridBtn) {
         const [dc, dr] = gridBtn.dataset.grid.split(',').map(Number);
         setGrid(dc, dr);
       } else if (preset) {

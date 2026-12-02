@@ -40,9 +40,10 @@ To start it when the PC boots, press Win+R, type `shell:startup`, and put a shor
 
 Press **E**, or move the mouse and click **Arrange** in the bottom-right corner.
 
-- Drag a widget to move it. It snaps to the grid, and widgets in the way slide over to make room.
-- Drag the corner handle to resize it. Growing a widget pushes others into free space.
-- A blue outline shows where it will land. A red one means it doesn't fit there.
+- **Move:** drag a widget. Widgets in the way slide over to make room.
+- **Resize:** drag any edge or corner. Growing into a neighbor shrinks it from that side (it never goes below half a cell), or pushes it into free space.
+- **Fine control:** widgets snap to quarter cells by default. Change the step under Settings > Display > **Snap to** (whole, ½, ¼ or ⅛ cell), or hold **Shift** while dragging for the finest step.
+- A badge shows the size as you drag, for example **2½ × 1¼** cells. Blue means it fits; red means it doesn't.
 
 The new layout is saved to `config.json` right away. Press **E** or **Esc** when you're done.
 
@@ -52,7 +53,7 @@ Press **S**, or move the mouse and click the gear icon.
 
 - **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it.
 - **Theme:** pick one of 8 color themes (Midnight, Aurora, Sunset, Ocean, Ember, Grape, Graphite, Daylight), or choose your own accent colors.
-- **Display:** text size, grid columns and rows (add a row to make room for more widgets), and whether the background slowly moves.
+- **Display:** text size, grid columns and rows (add a row to make room for more widgets), snap step for arranging, and whether the background slowly moves.
 
 Everything you change is saved to `config.json`. To add your own theme, edit `renderer/themes.js`.
 
@@ -64,7 +65,7 @@ The screen is a grid. `grid.columns` and `grid.rows` set its size, and each widg
 { "type": "weather", "position": { "col": 3, "row": 1, "colSpan": 2, "rowSpan": 1 }, "refreshSeconds": 600, "options": { ... } }
 ```
 
-Move a widget by changing `col` and `row`, make it bigger with `colSpan` and `rowSpan`, hide it with `"enabled": false`, and rename its header with `"title"`. The Arrange mode and Settings menu write these same values for you.
+Move a widget by changing `col` and `row`, make it bigger with `colSpan` and `rowSpan` (fractions down to eighths work, such as `2.5` or `1.25`), hide it with `"enabled": false`, and rename its header with `"title"`. The Arrange mode and Settings menu write these same values for you.
 
 `display.preset` picks the color theme. You can also set `accent`, `accent2` and `background` colors directly, `theme: "light"` for light cards, and `animatedBackground: false` to keep the background still.
 
