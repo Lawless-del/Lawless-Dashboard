@@ -85,6 +85,9 @@ Options: `days` (forecast days), and optionally its own `location` (a city name 
 
 ### Stocks
 Uses Yahoo Finance by default, with no key. Indexes use a `^` prefix: `^GSPC` (S&P 500), `^IXIC` (Nasdaq), `^DJI` (Dow).
+
+If you track more symbols than fit in the widget, the list scrolls slowly in a loop so every row comes around. Hover the mouse over it to pause.
+
 If Yahoo stops working, get a free key at [finnhub.io](https://finnhub.io) and put it in `secrets.stocks.finnhubApiKey`. Finnhub's free plan has no index quotes or sparklines, so use ETFs such as `SPY` and `QQQ` instead.
 
 ### Lofi radio
