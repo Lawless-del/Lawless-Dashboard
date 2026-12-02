@@ -1,0 +1,130 @@
+/* Sized for a TV across the room. Everything scales from --scale (display.scale in config). */
+:root {
+  --scale: 1;
+  --bg: #0b0f14;
+  --panel: #131a22;
+  --panel-border: #1f2a36;
+  --text: #e8eef4;
+  --muted: #8a9aab;
+  --accent: #4fc3f7;
+  --up: #4caf50;
+  --down: #ef5350;
+  --warn: #ffb74d;
+  --gap: 24px;
+  font-size: calc(18px * var(--scale));
+}
+body.theme-light {
+  --bg: #eef2f6; --panel: #ffffff; --panel-border: #d6dee6; --text: #14202b; --muted: #5b6b7b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif; overflow: hidden; cursor: none; }
+body:hover { cursor: default; }
+
+#grid { display: grid; height: 100vh; padding: var(--gap); gap: var(--gap); }
+
+.widget { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 1rem;
+  padding: 1.4rem 1.6rem; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; position: relative; }
+.widget h2 { margin: 0 0 0.8rem; font-size: 1rem; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: baseline; }
+.widget h2 .sub { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.widget .body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.widget .status { color: var(--muted); font-size: 1.1rem; margin: auto; text-align: center; line-height: 1.5; }
+.widget .status.error { color: var(--down); }
+.widget .stale { position: absolute; top: 1.2rem; right: 1.4rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--warn); }
+.muted { color: var(--muted); }
+.up { color: var(--up); } .down { color: var(--down); }
+button { font: inherit; font-size: 1.1rem; padding: 0.6rem 1.4rem; border-radius: 2rem; border: 0;
+  background: var(--accent); color: #000; cursor: pointer; }
+code { background: rgba(127,127,127,.15); padding: .1em .4em; border-radius: .3em; }
+
+#banner { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--down);
+  color: #fff; padding: .6rem 1.2rem; border-radius: .6rem; font-size: 1rem; }
+
+/* clock */
+.clock .time { font-size: 6rem; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+.clock .ampm { font-size: 2rem; margin-left: .4rem; color: var(--muted); }
+.clock .date { font-size: 1.8rem; color: var(--muted); margin-top: .6rem; }
+.clock .body { justify-content: center; }
+
+/* weather */
+.weather .now { display: flex; align-items: center; gap: 1.4rem; }
+.weather .icon { font-size: 4.5rem; line-height: 1; }
+.weather .temp { font-size: 4.5rem; font-weight: 300; line-height: 1; }
+.weather .desc { font-size: 1.4rem; }
+.weather .details { color: var(--muted); font-size: 1rem; margin-top: .3rem; }
+.weather .days { display: flex; gap: 1rem; margin-top: auto; padding-top: 1rem; }
+.weather .day { flex: 1; text-align: center; background: rgba(127,127,127,.07); border-radius: .7rem; padding: .6rem .2rem; }
+.weather .day .d { color: var(--muted); font-size: .95rem; }
+.weather .day .i { font-size: 2rem; margin: .2rem 0; }
+.weather .day .hl { font-size: 1.1rem; }
+.weather .day .p { font-size: .85rem; color: var(--accent); }
+
+/* stocks */
+.stocks table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stocks td { padding: .55rem 0; border-bottom: 1px solid var(--panel-border); font-size: 1.35rem; white-space: nowrap; }
+.stocks tr:last-child td { border-bottom: 0; }
+.stocks td.sym { font-weight: 600; }
+.stocks td.sym .n { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; max-width: 12rem; }
+.stocks td.px, .stocks td.ch { text-align: right; padding-left: 1rem; }
+.stocks td.spark { width: 28%; padding: 0 1rem; }
+.stocks td.spark svg { width: 100%; height: 2.2rem; display: block; }
+
+/* lofi player */
+.lofi .np { display: flex; gap: 1.6rem; align-items: center; flex: 1 1 auto; min-height: 0; }
+.lofi .eq { display: flex; align-items: flex-end; gap: .35rem; height: 6rem; width: 6.5rem; flex-shrink: 0; }
+.lofi .eq span { flex: 1; background: var(--accent); border-radius: .3rem .3rem 0 0; height: 15%; opacity: .85; }
+.lofi.playing .eq span { animation: eq 1.1s ease-in-out infinite alternate; }
+.lofi.playing .eq span:nth-child(2) { animation-duration: .8s; animation-delay: -.3s; }
+.lofi.playing .eq span:nth-child(3) { animation-duration: 1.3s; animation-delay: -.6s; }
+.lofi.playing .eq span:nth-child(4) { animation-duration: .9s; animation-delay: -.2s; }
+.lofi.playing .eq span:nth-child(5) { animation-duration: 1.2s; animation-delay: -.8s; }
+@keyframes eq { from { height: 12%; } to { height: 100%; } }
+.lofi .meta { min-width: 0; flex: 1; }
+.lofi .channel { font-size: 1rem; color: var(--accent); text-transform: uppercase; letter-spacing: .1em; }
+.lofi .channel .muted { text-transform: none; letter-spacing: 0; }
+.lofi .title { font-size: 2rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .3rem; }
+.lofi .artist { font-size: 1.4rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lofi .controls { display: flex; align-items: center; gap: .8rem; margin-top: auto; padding-top: .8rem; }
+.lofi .controls button { background: rgba(127,127,127,.18); color: var(--text); padding: .35rem 1rem; font-size: 1rem; }
+.lofi .controls .hint { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: .9rem; color: var(--muted); }
+.lofi .vol { font-size: .9rem; color: var(--muted); white-space: nowrap; }
+
+/* solarwinds tickets */
+.solarwinds .summary { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.solarwinds .chip { padding: .2rem .8rem; border-radius: 1rem; font-size: .95rem; background: rgba(127,127,127,.15); }
+.solarwinds .chip.p-critical, .solarwinds .chip.p-high { background: rgba(239,83,80,.25); }
+.solarwinds .chip.p-medium { background: rgba(255,183,77,.22); }
+.solarwinds .list { overflow: hidden; }
+.solarwinds .t { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .8rem; align-items: baseline;
+  padding: .45rem 0; border-bottom: 1px solid var(--panel-border); font-size: 1.15rem; }
+.solarwinds .t .num { color: var(--muted); font-variant-numeric: tabular-nums; }
+.solarwinds .t .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.solarwinds .t .age { color: var(--muted); font-size: .95rem; }
+.solarwinds .t .who { grid-column: 2 / 4; font-size: .9rem; color: var(--muted); margin-top: -.3rem; }
+.prio-critical, .prio-high { border-left: .3rem solid var(--down); padding-left: .6rem !important; }
+.prio-medium { border-left: .3rem solid var(--warn); padding-left: .6rem !important; }
+.prio-low, .prio-none { border-left: .3rem solid transparent; padding-left: .6rem !important; }
+
+/* world radio */
+.worldradio .wr-now { display: flex; align-items: center; gap: 1rem; }
+.worldradio .wr-logo { width: 3.6rem; height: 3.6rem; border-radius: .5rem; object-fit: contain; background: #fff1; flex-shrink: 0; }
+.worldradio .wr-meta { flex: 1; min-width: 0; }
+.worldradio .wr-name { font-size: 1.6rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.worldradio .wr-where { font-size: 1rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.worldradio .wr-now button { background: rgba(127,127,127,.18); color: var(--text); padding: .4rem .9rem; }
+.worldradio.playing .wr-play { background: var(--accent); color: #000; }
+.worldradio .wr-filters { display: flex; gap: .6rem; margin: .8rem 0 .5rem; }
+.worldradio select, .worldradio input { font: inherit; font-size: 1rem; background: rgba(127,127,127,.12); color: var(--text);
+  border: 1px solid var(--panel-border); border-radius: .5rem; padding: .35rem .6rem; min-width: 0; }
+.worldradio select { max-width: 14rem; }
+.worldradio select option { background: var(--panel); }
+.worldradio input { flex: 1; }
+.worldradio .wr-filters button { font-size: 1rem; padding: .35rem 1rem; }
+.worldradio .wr-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.worldradio .wr-row { display: grid; grid-template-columns: 2rem 1fr auto; gap: .6rem; align-items: center; padding: .35rem .4rem;
+  border-radius: .4rem; cursor: pointer; font-size: 1.05rem; }
+.worldradio .wr-row:hover { background: rgba(127,127,127,.12); }
+.worldradio .wr-row.on { background: rgba(79,195,247,.18); }
+.worldradio .wr-sname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.worldradio .wr-tags { color: var(--muted); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14rem; }

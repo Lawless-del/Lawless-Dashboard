@@ -1,0 +1,148 @@
+{
+  "_comment": "Copy this file to config.json and edit it. The app reloads automatically when you save.",
+  "display": {
+    "monitor": 0,
+    "fullscreen": true,
+    "scale": 1.0,
+    "theme": "dark",
+    "accent": "#4fc3f7",
+    "background": "#0b0f14"
+  },
+  "grid": {
+    "columns": 6,
+    "rows": 3,
+    "gap": 24
+  },
+  "widgets": [
+    {
+      "type": "clock",
+      "position": {
+        "col": 1,
+        "row": 1,
+        "colSpan": 2,
+        "rowSpan": 1
+      },
+      "options": {
+        "hour12": true,
+        "showSeconds": false,
+        "showDate": true
+      }
+    },
+    {
+      "type": "weather",
+      "position": {
+        "col": 3,
+        "row": 1,
+        "colSpan": 2,
+        "rowSpan": 1
+      },
+      "refreshSeconds": 600,
+      "options": {
+        "location": "Chicago",
+        "units": "imperial",
+        "days": 4
+      }
+    },
+    {
+      "type": "stocks",
+      "position": {
+        "col": 1,
+        "row": 2,
+        "colSpan": 2,
+        "rowSpan": 2
+      },
+      "refreshSeconds": 60,
+      "options": {
+        "symbols": [
+          "^GSPC",
+          "^IXIC",
+          "^DJI",
+          "AAPL",
+          "MSFT",
+          "NVDA",
+          "AMZN"
+        ]
+      }
+    },
+    {
+      "type": "lofi",
+      "position": {
+        "col": 5,
+        "row": 1,
+        "colSpan": 2,
+        "rowSpan": 1
+      },
+      "refreshSeconds": 20,
+      "options": {
+        "autoplay": true,
+        "volume": 0.5,
+        "localFolder": "",
+        "_localFolderHelp": "Optional. A folder of your own music files (mp3, ogg, m4a, flac) to play instead of a station, e.g. C:\\Music\\Lofi",
+        "stations": [
+          {
+            "name": "Fluid",
+            "description": "Instrumental hip-hop and lofi beats",
+            "url": "https://ice1.somafm.com/fluid-128-mp3",
+            "nowPlayingUrl": "https://somafm.com/songs/fluid.json"
+          },
+          {
+            "name": "Groove Salad",
+            "description": "Chilled downtempo beats",
+            "url": "https://ice1.somafm.com/groovesalad-128-mp3",
+            "nowPlayingUrl": "https://somafm.com/songs/groovesalad.json"
+          },
+          {
+            "name": "Drone Zone",
+            "description": "Ambient textures for focus",
+            "url": "https://ice1.somafm.com/dronezone-128-mp3",
+            "nowPlayingUrl": "https://somafm.com/songs/dronezone.json"
+          }
+        ]
+      }
+    },
+    {
+      "type": "worldradio",
+      "position": {
+        "col": 3,
+        "row": 2,
+        "colSpan": 2,
+        "rowSpan": 2
+      },
+      "options": {
+        "country": "US",
+        "genre": "",
+        "volume": 0.5,
+        "autoplay": false,
+        "_help": "Pick any country and genre on screen. country is a 2-letter code (US, GB, JP, BR...) or blank for worldwide."
+      }
+    },
+    {
+      "type": "solarwinds",
+      "position": {
+        "col": 5,
+        "row": 2,
+        "colSpan": 2,
+        "rowSpan": 2
+      },
+      "refreshSeconds": 120,
+      "options": {
+        "title": "Ticket Queue",
+        "maxTickets": 8
+      }
+    }
+  ],
+  "secrets": {
+    "_comment": "API keys live here, on this PC only. config.json is git-ignored.",
+    "solarwinds": {
+      "_comment": "SolarWinds Service Desk. Create a token under Setup > Users > (your user) > Actions > Generate JSON Web Token.",
+      "apiToken": "",
+      "region": "us",
+      "_regionOptions": "us or eu",
+      "query": "per_page=25&sort_by=created_at&sort_order=DESC&state[]=New&state[]=Assigned&state[]=Awaiting%20Input"
+    },
+    "stocks": {
+      "_comment": "Optional. Leave blank to use Yahoo Finance (no key). Set a Finnhub key to use Finnhub instead.",
+      "finnhubApiKey": ""
+    }
+  }
+}

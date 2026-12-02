@@ -1,0 +1,138 @@
+# Lawless Dashboard
+
+A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, stock market, a lofi radio player, a world radio browser, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
+
+![Dashboard preview](docs/preview.png)
+
+## Download (no setup)
+
+Get `Lawless-Dashboard-1.0.0-portable.exe` from the [latest release](../../releases/latest) and run it. Nothing to install.
+Press **Ctrl+,** to open its `config.json`, edit, and save. The packaged app keeps that file in `%APPDATA%\lawless-dashboard\`.
+
+## Quick start from source (Windows)
+
+1. Install [Node.js](https://nodejs.org) (LTS version).
+2. Double-click `start-dashboard.bat`. The first run installs dependencies and creates `config.json` from `config.example.json`.
+3. Edit `config.json` and save. The dashboard updates right away.
+
+Or from a terminal: `npm install` then `npm start`.
+
+### Keys
+
+| Key | Action |
+| --- | --- |
+| F11 | Toggle fullscreen |
+| Esc | Leave fullscreen |
+| F5 or Ctrl+R | Reload |
+| Ctrl+Q | Quit |
+| Ctrl+, | Open config.json in your text editor |
+| F12 | Developer tools (to see errors) |
+
+### Show it on the TV
+
+Set `display.monitor` to the TV's screen number (`0` is the main screen, `1` the second, and so on). If text is too small or too big from the couch, change `display.scale` (for example `1.4`).
+
+To start it when the PC boots, press Win+R, type `shell:startup`, and put a shortcut to `start-dashboard.bat` in that folder.
+
+## Layout
+
+The screen is a grid. `grid.columns` and `grid.rows` set its size, and each widget has a `position`:
+
+```json
+{ "type": "weather", "position": { "col": 3, "row": 1, "colSpan": 2, "rowSpan": 1 }, "refreshSeconds": 600, "options": { ... } }
+```
+
+Move a widget by changing `col` and `row`, make it bigger with `colSpan` and `rowSpan`, hide it with `"enabled": false`, and rename its header with `"title"`.
+
+## Widgets
+
+### Clock
+Options: `hour12`, `showSeconds`, `showDate`, `timeZone` (for example `"America/Chicago"`).
+
+### Weather
+Uses [Open-Meteo](https://open-meteo.com), so no API key is needed.
+Options: `location` (a city name such as `"Austin, TX"`), or `latitude` and `longitude`; `units` (`"imperial"` or `"metric"`); `days` (forecast days); `label` (name to show).
+
+### Stocks
+Uses Yahoo Finance by default, with no key. Indexes use a `^` prefix: `^GSPC` (S&P 500), `^IXIC` (Nasdaq), `^DJI` (Dow).
+If Yahoo stops working, get a free key at [finnhub.io](https://finnhub.io) and put it in `secrets.stocks.finnhubApiKey`. Finnhub's free plan has no index quotes or sparklines, so use ETFs such as `SPY` and `QQQ` instead.
+
+### Lofi radio
+Plays free internet radio with no account or keys. It shows the current song when the station provides it.
+
+The default stations are from [SomaFM](https://somafm.com), a free, listener-supported radio service:
+- **Fluid**: instrumental hip-hop and lofi beats
+- **Groove Salad**: chilled downtempo
+- **Drone Zone**: ambient, for focus
+
+Controls: **Space** plays or pauses, **← / →** change station, **↑ / ↓** change volume. There are on-screen buttons too. The app remembers your last station and volume.
+
+Options:
+- `stations`: add or remove stations. Each one needs a `name` and a stream `url`, and can have a `description` and a `nowPlayingUrl` (SomaFM's song list format) to show the current song.
+- `localFolder`: a folder of your own music files (mp3, ogg, m4a, flac). They show up as a "My music" channel first. This is a good place for Creative Commons lofi tracks you download, for example from the [Free Music Archive](https://freemusicarchive.org) or [Pixabay Music](https://pixabay.com/music/search/lofi/).
+- `volume` (0 to 1) and `autoplay` (true or false).
+
+### World radio
+Live radio from anywhere in the world, like Radio Garden. Stations come from [Radio Browser](https://www.radio-browser.info), a free, open, community-run directory of about 50,000 stations, so no account or key is needed.
+
+- Pick a country from the list, or **Worldwide**.
+- Type a genre (jazz, lofi, classical, news) or part of a station name, and press Enter or **Search**.
+- Click a station to play it. Press ☆ to save it, and pick **★ Favorites** in the list to see your saved stations.
+
+The app remembers your country, search, favorites and last station. Starting one player pauses the other, so the lofi player and world radio never play over each other.
+
+Options: `country` (2-letter code such as `US`, `JP`, `BR`, or blank for worldwide) and `genre` set what it shows the first time. `autoplay: true` resumes the last station on start, and `volume` is 0 to 1.
+
+Some stations in the directory go offline. If one doesn't play, pick another.
+
+### SolarWinds Service Desk ticket queue
+1. In Service Desk, open **Setup > Users**, pick the user the dashboard should act as (a read-only service account is best), and choose **Actions > Generate JSON Web Token**.
+2. Paste the token into `secrets.solarwinds.apiToken`.
+3. If your Service Desk is in the EU data center, set `region` to `"eu"`.
+
+`secrets.solarwinds.query` controls which incidents are shown. It is the query string for the [incidents API](https://apidoc.samanage.com/#tag/Incident). The default shows the newest tickets that are New, Assigned, or Awaiting Input. Add filters such as `&assigned_to[]=<group id>` to show one team's queue.
+
+## Keeping keys safe
+
+API keys go only in the `secrets` block of `config.json`. That file is in `.gitignore`, so it never goes to GitHub, and the `secrets` block is never sent to the dashboard page itself. All network calls happen in the app's main process.
+
+## Adding your own widget
+
+1. Add a data function to `src/sources.js`:
+   ```js
+   async function quote(options, secrets) {
+     const res = await fetch('https://api.example.com/quote');
+     return res.json();
+   }
+   module.exports = { ..., quote };
+   ```
+2. Create `renderer/widgets/quote.js`. Files in that folder load automatically:
+   ```js
+   Dashboard.register('quote', {
+     title: 'Quote of the day',
+     source: 'quote',          // the function name from step 1
+     refreshSeconds: 3600,
+     render(body, data, ctx) {
+       body.innerHTML = `<div class="status">${Dashboard.esc(data.text)}</div>`;
+     },
+   });
+   ```
+   Widgets with no data (like the clock) use `mount(body, ctx)` instead of `source` and `render`. A widget can use both, like the lofi player.
+3. Add `{ "type": "quote", "position": { ... } }` to `widgets` in `config.json`.
+
+Use `Dashboard.esc()` around any text that came from an API.
+
+## Project layout
+
+```
+src/main.js          Electron window, keyboard shortcuts, IPC
+src/config.js        Finds, loads and watches config.json
+src/sources.js       Data fetchers (weather, stocks, Service Desk, lofi now playing, world radio)
+src/preload.js       Safe bridge between the page and the main process
+renderer/            The page: grid, styles, widgets
+config.example.json  Template for config.json
+```
+
+## Building a single .exe
+
+`npm run dist` creates a portable `.exe` in `dist/`. The packaged app keeps its `config.json` in its data folder under `%APPDATA%` (press Ctrl+, to open it).

@@ -1,0 +1,41 @@
+{
+  "name": "lawless-dashboard",
+  "version": "1.0.0",
+  "description": "A config-driven TV dashboard desktop app: weather, stocks, lofi and world radio, and SolarWinds tickets.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable zip"
+  },
+  "author": "Reed",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.lawless.dashboard",
+    "productName": "Lawless Dashboard",
+    "files": [
+      "src/**",
+      "renderer/**",
+      "config.example.json",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "zip"
+      ],
+      "signAndEditExecutable": false
+    },
+    "artifactName": "Lawless-Dashboard-${version}-${os}-${arch}.${ext}",
+    "portable": {
+      "artifactName": "Lawless-Dashboard-${version}-portable.exe"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Lawless-del/Lawless-Dashboard.git"
+  }
+}
