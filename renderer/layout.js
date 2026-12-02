@@ -307,5 +307,26 @@ window.LayoutEditor = (() => {
     handle.addEventListener('pointerdown', (e) => { e.stopPropagation(); startDrag(e, item, 'resize'); });
   }
 
-  return { init, attach, findFreeSpot, setEditing: (on) => setEditing(on), isEditing: () => editing, toast: (t, bad) => showToast(t, bad) };
+  // Change the grid size (from the settings menu). Returns false if a widget would no longer fit.
+  function setGrid(c, r) {
+    if (items.some((i) => i.pos.col + i.pos.colSpan - 1 > c || i.pos.row + i.pos.rowSpan - 1 > r)) return false;
+    const before = items.map((i) => i.el.getBoundingClientRect());
+    cols = c; rows = r;
+    for (const t of [grid, guides]) {
+      t.style.gridTemplateColumns = `repeat(${c}, minmax(0, 1fr))`;
+      t.style.gridTemplateRows = `repeat(${r}, minmax(0, 1fr))`;
+    }
+    guides.innerHTML = '<div></div>'.repeat(c * r);
+    items.forEach((i, n) => {
+      const a = i.el.getBoundingClientRect();
+      const b = before[n];
+      i.el.animate([
+        { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width}, ${b.height / a.height})`, transformOrigin: 'top left' },
+        { transform: 'none', transformOrigin: 'top left' },
+      ], { duration: DURATION, easing: EASE });
+    });
+    return true;
+  }
+
+  return { init, attach, findFreeSpot, setGrid, size: () => ({ cols, rows }), setEditing: (on) => setEditing(on), isEditing: () => editing, toast: (t, bad) => showToast(t, bad) };
 })();

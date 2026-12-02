@@ -56,7 +56,7 @@ function watch(onChange) {
 
 // Saves changes made on screen (layout editor, settings menu) back into config.json,
 // keeping everything else in the file (keys, comments, secrets) as it was.
-// patch: { display: {...}, widgets: [{ index, position?, enabled? }] }
+// patch: { display: {...}, grid: { columns, rows }, widgets: [{ index, position?, enabled? }], add: { type, options, position } }
 const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground'];
 
 function savePatch(patch) {
@@ -82,9 +82,24 @@ function savePatch(patch) {
     if (enabled === true) delete w.enabled;
     else if (enabled === false) w.enabled = false;
   }
+  if (patch.grid) {
+    raw.grid = raw.grid || {};
+    for (const k of ['columns', 'rows']) {
+      const v = Math.round(Number(patch.grid[k]));
+      if (v >= 1 && v <= 12) raw.grid[k] = v;
+    }
+  }
+  // Add a widget that wasn't in config.json yet (from the settings menu). Returns its index.
+  let added = null;
+  if (patch.add?.type && /^[a-z0-9_-]+$/i.test(patch.add.type)) {
+    raw.widgets = raw.widgets || [];
+    raw.widgets.push({ type: patch.add.type, position: patch.add.position, options: patch.add.options || {} });
+    added = raw.widgets.length - 1;
+  }
   ignoreChangesUntil = Date.now() + 1500;
   fs.writeFileSync(p, `${JSON.stringify(raw, null, 2)}\n`);
   cached = null;
+  return { added };
 }
 
 module.exports = { load, watch, savePatch, path: resolvePath };

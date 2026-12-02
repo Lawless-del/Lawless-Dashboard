@@ -53,10 +53,15 @@ async function geocode(location) {
   return place;
 }
 
+// A widget's location: latitude + longitude if given, otherwise a place name.
+async function resolvePlace(opts) {
+  return opts.latitude != null
+    ? { lat: Number(opts.latitude), lon: Number(opts.longitude), name: opts.label || opts.location || '' }
+    : geocode(opts.location || 'New York');
+}
+
 async function weather(opts) {
-  const place = opts.latitude != null
-    ? { lat: opts.latitude, lon: opts.longitude, name: opts.label || opts.location || '' }
-    : await geocode(opts.location || 'New York');
+  const place = await resolvePlace(opts);
   const imperial = (opts.units || 'imperial') === 'imperial';
   const params = new URLSearchParams({
     latitude: place.lat,
@@ -238,4 +243,11 @@ async function worldradio(opts) {
   return list.filter((s) => !s.hls && (s.url_resolved || s.url)).map(stationInfo);
 }
 
-module.exports = { weather, stocks, solarwinds, lofi, worldradio };
+// ---------- Flight radar and space & sky (in their own files) ----------
+const { flights: flightsImpl } = require('./flights');
+const { sky: skyImpl } = require('./space');
+
+const flights = (opts, secrets) => flightsImpl(opts, secrets, { resolvePlace, getJson });
+const sky = (opts, secrets) => skyImpl(opts, secrets, { resolvePlace, getJson });
+
+module.exports = { weather, stocks, solarwinds, lofi, worldradio, flights, sky };

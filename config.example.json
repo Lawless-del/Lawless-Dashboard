@@ -128,6 +128,39 @@
         "title": "Ticket Queue",
         "maxTickets": 8
       }
+    },
+    {
+      "type": "flights",
+      "enabled": false,
+      "position": {
+        "col": 1,
+        "row": 4,
+        "colSpan": 2,
+        "rowSpan": 2
+      },
+      "refreshSeconds": 240,
+      "options": {
+        "location": "Chicago",
+        "radiusKm": 60,
+        "units": "imperial",
+        "_help": "Planes within radiusKm of the location, from the free OpenSky Network. Turn on in Settings (S)."
+      }
+    },
+    {
+      "type": "sky",
+      "enabled": false,
+      "position": {
+        "col": 3,
+        "row": 4,
+        "colSpan": 2,
+        "rowSpan": 2
+      },
+      "refreshSeconds": 900,
+      "options": {
+        "location": "Chicago",
+        "showPicture": true,
+        "_help": "NASA picture of the day, moon phase, sunrise/sunset and ISS passes. Turn on in Settings (S)."
+      }
     }
   ],
   "secrets": {
@@ -142,6 +175,15 @@
     "stocks": {
       "_comment": "Optional. Leave blank to use Yahoo Finance (no key). Set a Finnhub key to use Finnhub instead.",
       "finnhubApiKey": ""
+    },
+    "opensky": {
+      "_comment": "Optional. Free OpenSky API client (opensky-network.org > Account > API client) for more and faster flight updates.",
+      "clientId": "",
+      "clientSecret": ""
+    },
+    "nasa": {
+      "_comment": "Optional. Free key from api.nasa.gov. Leave blank to use NASA's shared DEMO_KEY.",
+      "apiKey": ""
     }
   }
 }

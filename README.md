@@ -1,6 +1,6 @@
 # Lawless Dashboard
 
-A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, stock market, a lofi radio player, a world radio browser, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
+A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, stock market, a lofi radio player, a world radio browser, a flight radar, a space & sky panel, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
 
 ![Dashboard preview](docs/preview.png)
 
@@ -50,9 +50,9 @@ The new layout is saved to `config.json` right away. Press **E** or **Esc** when
 
 Press **S**, or move the mouse and click the gear icon.
 
-- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space.
+- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it.
 - **Theme:** pick one of 8 color themes (Midnight, Aurora, Sunset, Ocean, Ember, Grape, Graphite, Daylight), or choose your own accent colors.
-- **Display:** text size, and whether the background slowly moves.
+- **Display:** text size, grid columns and rows (add a row to make room for more widgets), and whether the background slowly moves.
 
 Everything you change is saved to `config.json`. To add your own theme, edit `renderer/themes.js`.
 
@@ -109,6 +109,25 @@ Options: `country` (2-letter code such as `US`, `JP`, `BR`, or blank for worldwi
 
 Some stations in the directory go offline. If one doesn't play, pick another.
 
+### Flight radar
+Planes near you on a radar, with the closest ones listed by callsign, altitude, speed and distance. Data comes from the [OpenSky Network](https://opensky-network.org), a free, community-run network of aircraft receivers. Between updates the planes keep moving along their heading, so the radar stays smooth.
+
+Options: `location` (or `latitude` and `longitude`), `radiusKm` (default 60), `units` (`"imperial"` for feet and knots, or `"metric"`), `labels` (how many planes get a name on the radar, default 4) and `showGround`.
+
+Without an account OpenSky allows about 400 updates a day, so the widget refreshes every 4 minutes. For faster updates, create a free OpenSky account, add an API client under your account page, put its `clientId` and `clientSecret` in `secrets.opensky`, and set the widget's `refreshSeconds` to `60`.
+
+Coverage depends on volunteers' receivers, so rural areas may show fewer planes than you see in the sky.
+
+### Space & sky
+- **NASA Astronomy Picture of the Day** as the background, with its title.
+- **Moon phase**, how much is lit, and days until the full moon (calculated on your PC).
+- **Sunrise, sunset** and hours of daylight ([Open-Meteo](https://open-meteo.com)).
+- **ISS passes:** the next times the International Space Station goes over you, how high it gets and which way it moves. It's calculated from the station's published orbit ([CelesTrak](https://celestrak.org)). "Look up" means it passes after dark, which is the best time to see it.
+
+Options: `location` (or `latitude` and `longitude`), `showPicture` (true), `minElevation` (lowest pass to count, default 10°).
+
+NASA's shared `DEMO_KEY` is used by default. If the picture stops loading, get a free key at [api.nasa.gov](https://api.nasa.gov) and put it in `secrets.nasa.apiKey`.
+
 ### SolarWinds Service Desk ticket queue
 1. In Service Desk, open **Setup > Users**, pick the user the dashboard should act as (a read-only service account is best), and choose **Actions > Generate JSON Web Token**.
 2. Paste the token into `secrets.solarwinds.apiToken`.
@@ -153,6 +172,8 @@ Use `Dashboard.esc()` around any text that came from an API.
 src/main.js          Electron window, keyboard shortcuts, IPC
 src/config.js        Finds, loads and watches config.json
 src/sources.js       Data fetchers (weather, stocks, Service Desk, lofi now playing, world radio)
+src/flights.js       Flight radar data (OpenSky)
+src/space.js         Sun, moon, ISS passes and NASA picture of the day
 src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets
 renderer/layout.js   Drag and resize editor

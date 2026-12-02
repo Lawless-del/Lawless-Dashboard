@@ -4,7 +4,7 @@ window.Settings = (() => {
   const D = window.Dashboard;
   let panel, open = false, saveTimer = null, pendingDisplay = {};
 
-  const NAMES = { clock: 'Clock', weather: 'Weather', stocks: 'Markets', lofi: 'Lofi Radio', worldradio: 'World Radio', solarwinds: 'Ticket Queue' };
+  const NAMES = { clock: 'Clock', weather: 'Weather', stocks: 'Markets', lofi: 'Lofi Radio', worldradio: 'World Radio', solarwinds: 'Ticket Queue', flights: 'Flight Radar', sky: 'Space & Sky' };
   const widgetName = (w) => w.title || w.options?.title || D.widgets[w.type]?.title || NAMES[w.type] || w.type;
 
   function saveDisplay(changes) {
@@ -56,6 +56,52 @@ window.Settings = (() => {
     return items;
   }
 
+  // Widget types that exist in renderer/widgets but aren't in config.json yet.
+  function availableTypes() {
+    const used = new Set(window.App.cfg.widgets.map((w) => w.type));
+    return Object.keys(D.widgets).filter((t) => !used.has(t));
+  }
+
+  async function addWidget(type) {
+    const { cfg, mountWidget } = window.App;
+    const def = D.widgets[type];
+    const [colSpan, rowSpan] = def.defaultSize || [2, 1];
+    const spot = window.LayoutEditor.findFreeSpot({ col: 1, row: 1, colSpan, rowSpan });
+    if (!spot) {
+      window.LayoutEditor.toast('No free space. Turn a widget off, shrink one, or add a row under Display.', true);
+      render();
+      return;
+    }
+    // New location-based widgets use the weather widget's place, if there is one.
+    const weather = cfg.widgets.find((w) => w.type === 'weather')?.options || {};
+    const options = { ...(def.defaults || {}) };
+    for (const k of ['location', 'latitude', 'longitude', 'units']) if (weather[k] != null && options[k] == null) options[k] = weather[k];
+    try {
+      const { added } = await window.dashboard.saveConfig({ add: { type, options, position: spot } });
+      cfg.widgets[added] = { type, position: spot, options };
+      mountWidget(added, { animate: false });
+      window.LayoutEditor.toast(`${NAMES[type] || def.title || type} added`);
+    } catch (e) {
+      window.LayoutEditor.toast(`Couldn't add widget: ${e.message}`, true);
+    }
+    render();
+  }
+
+  function setGrid(dc, dr) {
+    const { cfg } = window.App;
+    const { cols, rows } = window.LayoutEditor.size();
+    const c = Math.min(12, Math.max(1, cols + dc));
+    const r = Math.min(8, Math.max(1, rows + dr));
+    if (c === cols && r === rows) return;
+    if (!window.LayoutEditor.setGrid(c, r)) {
+      window.LayoutEditor.toast('A widget is in the way. Move or shrink it first.', true);
+      return;
+    }
+    cfg.grid = { ...(cfg.grid || {}), columns: c, rows: r };
+    window.dashboard.saveConfig({ grid: { columns: c, rows: r } });
+    render();
+  }
+
   function render() {
     if (!panel) return;
     const { cfg, items } = window.App;
@@ -75,7 +121,14 @@ window.Settings = (() => {
         <span class="st-name">${D.esc(widgetName(w))}</span>
         <input type="checkbox" class="st-switch" data-widget="${i}" ${on ? 'checked' : ''}>
       </label>`;
-    }).join('');
+    }).join('') + availableTypes().map((type) => `<label class="st-row">
+        <span class="st-ico">${D.icons[D.widgets[type]?.icon || type] || ''}</span>
+        <span class="st-name">${D.esc(NAMES[type] || D.widgets[type]?.title || type)} <span class="st-new">New</span></span>
+        <input type="checkbox" class="st-switch" data-add="${D.esc(type)}">
+      </label>`).join('');
+    const { cols, rows } = window.LayoutEditor.size();
+    panel.querySelector('.st-cols').textContent = cols;
+    panel.querySelector('.st-rows').textContent = rows;
 
     panel.querySelector('.st-themes').innerHTML = Object.entries(presets).map(([key, t]) => `
       <button class="st-theme${key === activePreset ? ' on' : ''}" data-preset="${key}" title="${D.esc(t.name)}"
@@ -122,6 +175,10 @@ window.Settings = (() => {
         <section><h4>Display</h4>
           <label class="st-row"><span class="st-name">Text size</span><span class="st-scale-val muted"></span></label>
           <input type="range" min="70" max="170" step="5" data-k="scale" class="st-range">
+          <div class="st-row"><span class="st-name">Grid columns</span>
+            <span class="st-step"><button data-grid="-1,0">−</button><b class="st-cols"></b><button data-grid="1,0">+</button></span></div>
+          <div class="st-row"><span class="st-name">Grid rows</span>
+            <span class="st-step"><button data-grid="0,-1">−</button><b class="st-rows"></b><button data-grid="0,1">+</button></span></div>
           <label class="st-row"><span class="st-name">Moving background</span><input type="checkbox" class="st-switch" data-k="animatedBackground"></label>
         </section>
       </div>
@@ -138,6 +195,7 @@ window.Settings = (() => {
     panel.addEventListener('change', (e) => {
       const t = e.target;
       if (t.dataset.widget != null) toggleWidget(Number(t.dataset.widget), t.checked);
+      else if (t.dataset.add) addWidget(t.dataset.add);
       else if (t.dataset.k === 'animatedBackground') updateDisplay({ animatedBackground: t.checked ? null : false });
     });
     panel.addEventListener('input', (e) => {
@@ -159,7 +217,11 @@ window.Settings = (() => {
     });
     panel.addEventListener('click', (e) => {
       const preset = e.target.closest('[data-preset]');
-      if (preset) {
+      const gridBtn = e.target.closest('[data-grid]');
+      if (gridBtn) {
+        const [dc, dr] = gridBtn.dataset.grid.split(',').map(Number);
+        setGrid(dc, dr);
+      } else if (preset) {
         const p = window.Themes.presets[preset.dataset.preset];
         updateDisplay({ preset: preset.dataset.preset, accent: null, accent2: null, background: null, theme: p.theme || null });
       } else if (e.target.closest('.st-reset')) {

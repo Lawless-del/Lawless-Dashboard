@@ -95,7 +95,8 @@
       } catch (err) {
         const msg = String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
         console.error(`[${w.type}]`, msg);
-        if (!hasData && !def.mount) body.innerHTML = `<div class="status error">${D.esc(msg)}</div>`;
+        const slot = def.mount ? body.querySelector('[data-status]') : body;
+        if (!hasData && slot) slot.innerHTML = `<div class="status error">${D.esc(msg)}</div>`;
         else if (!el.querySelector('.stale')) {
           // Keep showing the last good data, with a small dot to show it's out of date.
           const dot = document.createElement('div');
