@@ -5,6 +5,7 @@
   const cfg = await window.dashboard.getConfig();
   console.log(`Config file: ${cfg.configPath}`);
   window.dashboard.onConfigChanged(() => location.reload());
+  window.dashboard.onTodoChanged(() => window.dispatchEvent(new Event('todo-changed')));
 
   const banner = document.getElementById('banner');
   if (cfg.configError) { banner.textContent = cfg.configError; banner.hidden = false; }

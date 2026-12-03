@@ -225,6 +225,43 @@ window.WidgetOptions = (() => {
       box.querySelector('.wo-ver').onchange = (e) => save(index, { version: e.target.value === 'default' ? null : e.target.value });
     },
 
+    async todo(box, w, index) {
+      box.innerHTML = '<div class="st-note">Loading lists…</div>';
+      let r;
+      try { r = await window.dashboard.todoLists(); } catch (e) { box.innerHTML = `<div class="st-note bad">${esc(clean(e))}</div>`; return; }
+      const cur = r.lists.some((l) => l.id === w.options?.list) ? w.options.list : r.lists[0]?.id;
+      const curList = r.lists.find((l) => l.id === cur);
+      box.innerHTML = `<div class="st-row"><span class="st-name">Show</span>
+          <select class="wo-td-list">${r.lists.map((l) => `<option value="${esc(l.id)}" ${l.id === cur ? 'selected' : ''}>${esc(l.name)}${l.source === 'ha' ? ' (Home Assistant)' : ''}</option>`).join('')}</select></div>
+        <label class="st-row"><span class="st-name">Hide checked items</span><input type="checkbox" class="st-switch wo-td-hide" ${w.options?.hideDone ? 'checked' : ''}></label>
+        <div class="st-cal-row"><input class="wo-td-name" maxlength="40" placeholder="New list, e.g. Groceries"><button class="wo-td-new">Add list</button></div>
+        ${curList?.source === 'local' && r.lists.filter((l) => l.source === 'local').length > 1 ? `<div class="st-row"><span class="st-name muted">Delete “${esc(curList.name)}”</span><button class="wo-td-del ghost">Delete</button></div>` : ''}
+        <div class="st-note">${r.haConnected ? 'Home Assistant to-do lists are included.' : 'Connect Home Assistant to include its to-do lists too.'}${r.haError ? ` <span class="bad">${esc(r.haError)}</span>` : ''} Edit lists from your phone with the phone remote.</div>`;
+      const again = () => editors.todo(box, window.App.cfg.widgets[index], index);
+      box.querySelector('.wo-td-list').onchange = (e) => save(index, { list: e.target.value }).then(again);
+      box.querySelector('.wo-td-hide').onchange = (e) => save(index, { hideDone: e.target.checked ? true : null });
+      box.querySelector('.wo-td-new').onclick = async () => {
+        const name = box.querySelector('.wo-td-name').value.trim();
+        if (!name) return;
+        try {
+          const l = await window.dashboard.todoChange({ op: 'createList', name });
+          await save(index, { list: l.id });
+          again();
+        } catch (e) { window.LayoutEditor.toast(clean(e), true); }
+      };
+      const del = box.querySelector('.wo-td-del');
+      if (del) {
+        del.onclick = async () => {
+          if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Tap again to delete'; return; }
+          try {
+            await window.dashboard.todoChange({ op: 'deleteList', list: cur });
+            await save(index, { list: null });
+            again();
+          } catch (e) { window.LayoutEditor.toast(clean(e), true); }
+        };
+      }
+    },
+
     radar(box, w, index) {
       const z = Number(w.options?.zoom) || 7;
       box.innerHTML = `<div class="st-row"><span class="st-name">Map area</span>

@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
+const todo = require('./todo');
 
 const DEFAULT_PORT = 8790;
 const PAIR_MS = 5 * 60 * 1000;
@@ -173,6 +174,20 @@ async function handle(req, res) {
   if (!device) return send(res, 401, { error: 'Not paired' });
   if (req.method === 'POST' && url.pathname === '/api/unpair') { forget(device.id); return send(res, 200, { ok: true }); }
   if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, await bridge.state());
+  // Chores and to-do lists: read and change them directly (todo.js checks every field).
+  if (req.method === 'GET' && url.pathname === '/api/lists') return send(res, 200, await todo.lists());
+  if (req.method === 'GET' && url.pathname === '/api/list') return send(res, 200, await todo.get(url.searchParams.get('id') || ''));
+  if (req.method === 'POST' && url.pathname === '/api/todo') {
+    const b = await readBody(req);
+    const ops = ['add', 'update', 'remove', 'clearDone', 'move', 'createList', 'renameList', 'deleteList'];
+    if (!ops.includes(b.op)) return send(res, 400, { error: 'Unknown change' });
+    const pick = { op: b.op };
+    for (const k of ['list', 'item', 'text', 'name', 'repeat']) if (typeof b[k] === 'string') pick[k] = b[k];
+    if (typeof b.done === 'boolean') pick.done = b.done;
+    if (b.repeat === null) pick.repeat = null;
+    if (Number.isInteger(b.to)) pick.to = b.to;
+    return send(res, 200, await todo.change(pick));
+  }
   if (req.method === 'POST' && url.pathname === '/api/action') {
     const b = await readBody(req);
     const make = Object.prototype.hasOwnProperty.call(ACTIONS, b.kind) ? ACTIONS[b.kind] : null;

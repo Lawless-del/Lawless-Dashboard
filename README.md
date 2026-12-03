@@ -58,9 +58,19 @@ Turn on **Settings › Display › Night mode** and pick the hours (10 PM to 6 A
 - **Try it** shows the night view right away.
 - Night mode doesn't stop automatic updates. They still install between 3 and 5 AM.
 
+## Chores and to-do lists
+
+Add the **Chores & To-do** widget in Settings › Widgets. Tap an item to check it off. **+ Add** adds an item right on the dashboard, and **Clear checked** removes finished ones.
+
+- It starts with two lists, Chores and To-do. Switch lists with the tabs at the top of the widget. Add more lists, pick which one shows, or hide checked items under the widget's **Options**.
+- Chores can repeat **daily** or **weekly**. A checked chore comes back unchecked the next day (weekly ones on Sunday).
+- If Home Assistant is connected, its to-do lists (Shopping List, Local To-do, Google Tasks and so on) show up too, marked HA. Changes go straight to Home Assistant. This needs Home Assistant 2024.8 or newer.
+- The easiest way to edit is the **phone remote**: add items, tap the text to edit it, tap the circle to check it, tap **Once / Daily / Weekly** to change how a chore repeats, and × to remove it.
+- Your lists are saved in `todo-lists.json` next to config.json (on this PC only, never in the repo).
+
 ## Phone remote
 
-Change the dashboard from your phone's browser: turn widgets on and off, pick a theme, change the text size, and switch night mode (or show the night view or wake the screen right now).
+Change the dashboard from your phone's browser: add, edit and check off chores and to-do items, turn widgets on and off, pick a theme, change the text size, and switch night mode (or show the night view or wake the screen right now).
 
 1. On the dashboard, open **Settings › Phone remote** and turn it on. The first time, Windows asks whether to let Lawless Dashboard through the firewall: allow it on **private networks** only.
 2. Press **Pair a phone**. A QR code and a 6-digit PIN show for 5 minutes.
@@ -71,7 +81,7 @@ How it stays safe:
 - It's off until you turn it on, and it only answers devices on your local network.
 - Each phone has to be paired on the dashboard itself. Five wrong PINs close pairing.
 - Each paired phone gets its own key. Only a scrambled copy (hash) is saved, under `secrets.remote` in config.json. Remove a phone in Settings, or press **Unpair this phone** on the phone.
-- The phone page can only do the things listed above. It never sees config.json, API keys or tokens.
+- The phone page can only do the things listed above (and edit your chore and to-do lists). It never sees config.json, API keys or tokens.
 - It uses port 8790. To use another, set `"remote": { "port": 8791 }` in config.json.
 
 ## Updates
@@ -302,6 +312,7 @@ src/portainer.js     Server stats from Portainer
 src/verse.js         Verse of the day
 src/updater.js       Auto-update from GitHub Releases
 src/remote.js        Phone remote server (local network, pairing)
+src/todo.js          Chores and to-do lists (local file + Home Assistant)
 src/remote-page/     The page the phone opens
 src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets

@@ -796,3 +796,31 @@ body.touch .settings .st-times input[type=time] { min-height: 2.6rem; padding: .
 .settings .st-rm-qr { width: 9.5rem; height: 9.5rem; border-radius: .6rem; background: #fff; flex-shrink: 0; image-rendering: pixelated; }
 .settings .st-rm-pin { font-size: 2.1rem; font-weight: 600; letter-spacing: .12em; margin: .3rem 0; font-variant-numeric: tabular-nums; }
 .settings .st-rm-left { font-size: .85rem; margin-bottom: .5rem; }
+
+/* Chores & To-do */
+.widget.todo .body { display: flex; flex-direction: column; min-height: 0; }
+.td { display: flex; flex-direction: column; gap: .5rem; height: 100%; min-height: 0; }
+.td-tabs { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+.td-tabs[hidden] { display: none; }
+.td-tab { flex-shrink: 0; font: inherit; font-size: .85em; padding: .3em .9em; border-radius: 2em; border: 1px solid var(--card-border); background: var(--faint); color: var(--muted); cursor: pointer; }
+.td-tab.on { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.td-tab small { font-size: .7em; opacity: .7; margin-left: .2em; }
+.td-items { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: thin; }
+.td-item { display: flex; align-items: center; gap: .75em; padding: .55em .2em; border-bottom: 1px solid var(--card-border); cursor: pointer; user-select: none; }
+.td-item:last-child { border-bottom: 0; }
+.td-box { width: 1.25em; height: 1.25em; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; display: grid; place-items: center; transition: background .2s, border-color .2s; }
+.td-item.done .td-box { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; }
+.td-item.done .td-box::after { content: ""; width: .35em; height: .65em; border: solid #071018; border-width: 0 .14em .14em 0; transform: translateY(-.06em) rotate(45deg); }
+.td-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.td-item.done .td-text { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.td-rep { font-size: .72em; color: var(--accent); white-space: nowrap; opacity: .85; }
+.td-empty { color: var(--muted); padding: .8em .2em; }
+.td-add { display: flex; gap: .5rem; flex-shrink: 0; }
+.td-add > button { font: inherit; font-size: .85em; padding: .35em .9em; border-radius: 2em; border: 1px dashed var(--card-border); background: none; color: var(--muted); cursor: pointer; }
+.td-add .td-clear { border-style: solid; margin-left: auto; }
+.td-form { display: flex; gap: .5rem; width: 100%; }
+.td-input { flex: 1; min-width: 0; font: inherit; padding: .45em .7em; border-radius: .6em; border: 1px solid var(--card-border); background: var(--faint); color: var(--text); }
+.td-form button { font: inherit; padding: .45em 1em; border-radius: .6em; border: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #071018; font-weight: 600; cursor: pointer; }
+body.touch .td-item { padding: .8em .2em; }
+body.touch .td-box { width: 1.5em; height: 1.5em; }
+body.touch .td-tab, body.touch .td-add > button { padding: .55em 1.1em; }

@@ -15,11 +15,15 @@ const portainer = require('./portainer');
 const network = require('./network');
 const updater = require('./updater');
 const remote = require('./remote');
+const todo = require('./todo');
 
 spotify.init(config);
 homeassistant.init(config);
 calendar.init(config);
 portainer.init(config, homeassistant);
+todo.init(config, homeassistant, (list) => {
+  if (win && !win.isDestroyed()) win.webContents.send('todo:changed', list);
+});
 // Photo frame pictures are served as ldphoto://img/<path> (see photos.js).
 protocol.registerSchemesAsPrivileged([{ scheme: 'ldphoto', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -231,6 +235,11 @@ ipcMain.handle('app:quit', () => app.quit());
 ipcMain.handle('update:status', () => updater.status());
 ipcMain.handle('update:check', () => updater.check({ manual: true }));
 ipcMain.handle('update:setEnabled', (_e, on) => updater.setEnabled(on));
+
+// Chores and to-do lists (see todo.js)
+ipcMain.handle('todo:lists', () => todo.lists());
+ipcMain.handle('todo:get', (_e, id) => todo.get(id));
+ipcMain.handle('todo:change', (_e, c) => todo.change(c && typeof c === 'object' ? c : {}));
 
 // Phone remote (see remote.js). The phone's requests reach the page only as the checked actions below.
 ipcMain.handle('remote:status', () => remote.status());

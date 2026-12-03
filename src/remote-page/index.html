@@ -24,6 +24,28 @@
   </main>
 
   <main id="app" hidden>
+    <section id="lists">
+      <h2>Lists</h2>
+      <div id="list-tabs" class="tabs"></div>
+      <form id="add-form" class="add">
+        <input id="add-text" maxlength="200" placeholder="Add an item" enterkeyhint="done" autocomplete="off">
+        <select id="add-rep" aria-label="Repeats"><option value="">Once</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
+        <button type="submit">Add</button>
+      </form>
+      <ul id="items"></ul>
+      <p id="list-msg" class="msg"></p>
+      <form id="list-form" class="add" hidden>
+        <input id="list-name" maxlength="40" placeholder="List name" autocomplete="off">
+        <button type="submit">Save</button>
+        <button type="button" id="list-cancel" class="ghost">Cancel</button>
+      </form>
+      <div class="list-foot">
+        <button id="clear-done" class="ghost small">Clear checked</button>
+        <button id="new-list" class="ghost small">New list</button>
+        <button id="rename-list" class="ghost small">Rename</button>
+        <button id="delete-list" class="ghost small">Delete list</button>
+      </div>
+    </section>
     <section>
       <h2>Screen</h2>
       <div class="buttons">

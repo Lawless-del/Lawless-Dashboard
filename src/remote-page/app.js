@@ -51,6 +51,7 @@
       state = s;
       status('Connected');
       render();
+      if (!editing) await loadLists();
     } catch (e) {
       status(e.message.includes('fetch') ? "Can't reach the dashboard" : e.message, true);
     }
@@ -75,6 +76,7 @@
       if (k === 'text') n.textContent = v;
       else if (k === 'style') Object.assign(n.style, v);
       else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (k.includes('-')) n.setAttribute(k, v);
       else n[k] = v;
     }
     kids.forEach((c) => n.appendChild(c));
@@ -100,6 +102,118 @@
       return el('label', { className: 'row' }, [el('span', { text: w.name }), sw]);
     }));
   }
+
+  // ---- Chores and to-do lists ----
+  const LIST_KEY = 'lawless-remote-list';
+  let lists = [];
+  let list = null;
+  let editing = null; // item id being edited
+  const listMsg = (t) => { $('#list-msg').textContent = t || ''; };
+  const REP_NEXT = { '': 'daily', daily: 'weekly', weekly: '' };
+  const REP_LABEL = { '': 'Once', daily: '↻ Daily', weekly: '↻ Weekly' };
+
+  async function loadLists() {
+    try {
+      const r = await api('/api/lists');
+      lists = r.lists;
+      let id = localStorage.getItem(LIST_KEY);
+      if (!lists.some((l) => l.id === id)) id = lists[0]?.id || '';
+      list = await api(`/api/list?id=${encodeURIComponent(id)}`);
+      listMsg(r.haError ? `Home Assistant lists: ${r.haError}` : '');
+    } catch (e) {
+      listMsg(e.message);
+    }
+    drawList();
+  }
+
+  async function todo(body) {
+    try {
+      list = await api('/api/todo', { list: list?.id, ...body });
+      if (body.op === 'createList' || body.op === 'deleteList' || body.op === 'renameList') {
+        localStorage.setItem(LIST_KEY, list.id);
+        await loadLists();
+        return;
+      }
+      listMsg('');
+    } catch (e) {
+      listMsg(e.message);
+    }
+    drawList();
+  }
+
+  function drawList() {
+    const local = list?.source === 'local';
+    $('#list-tabs').replaceChildren(...lists.map((l) => el('button', {
+      className: `tab${l.id === list?.id ? ' on' : ''}`,
+      onclick: () => { localStorage.setItem(LIST_KEY, l.id); editing = null; loadLists(); },
+    }, [document.createTextNode(l.name), ...(l.source === 'ha' ? [el('small', { text: 'HA' })] : [])])));
+    $('#add-rep').hidden = !local;
+    $('#rename-list').hidden = !local;
+    $('#delete-list').hidden = !local || lists.filter((l) => l.source === 'local').length < 2;
+    $('#clear-done').hidden = !list?.items.some((i) => i.done && !i.repeat);
+    if (!list) { $('#items').replaceChildren(); return; }
+    const items = [...list.items.filter((i) => !i.done), ...list.items.filter((i) => i.done)];
+    if (!items.length) { $('#items').replaceChildren(el('li', { className: 'empty', text: 'Nothing here yet. Add something above.' })); return; }
+    $('#items').replaceChildren(...items.map((i) => {
+      const kids = [el('button', { className: 'check', 'aria-label': i.done ? 'Uncheck' : 'Check', onclick: () => { i.done = !i.done; drawList(); todo({ op: 'update', item: i.id, done: i.done }); } })];
+      if (editing === i.id) {
+        const input = el('input', { value: i.text, maxLength: 200, enterKeyHint: 'done' });
+        const save = () => {
+          if (editing !== i.id) return;
+          editing = null;
+          const t = input.value.trim();
+          if (t && t !== i.text) todo({ op: 'update', item: i.id, text: t }); else drawList();
+        };
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } else if (e.key === 'Escape') { editing = null; drawList(); } });
+        input.addEventListener('blur', save);
+        kids.push(input);
+        setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); });
+      } else {
+        kids.push(el('span', { className: 'text', text: i.text, onclick: () => { editing = i.id; drawList(); } }));
+      }
+      if (local) {
+        const r = i.repeat || '';
+        kids.push(el('button', { className: `rep${r ? ' set' : ''}`, text: REP_LABEL[r], onclick: () => todo({ op: 'update', item: i.id, repeat: REP_NEXT[r] || null }) }));
+      }
+      kids.push(el('button', { className: 'del', text: '×', 'aria-label': 'Remove', onclick: () => todo({ op: 'remove', item: i.id }) }));
+      return el('li', { className: `item${i.done ? ' done' : ''}` }, kids);
+    }));
+  }
+
+  $('#add-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('#add-text').value.trim();
+    if (!text || !list) return;
+    $('#add-text').value = '';
+    const rep = $('#add-rep').value;
+    todo({ op: 'add', text, ...(rep ? { repeat: rep } : {}) });
+    $('#add-rep').value = '';
+    $('#add-text').focus();
+  });
+  $('#clear-done').addEventListener('click', () => todo({ op: 'clearDone' }));
+  let listMode = null;
+  const openListForm = (mode) => {
+    listMode = mode;
+    $('#list-form').hidden = false;
+    $('#list-name').value = mode === 'rename' ? list?.name || '' : '';
+    $('#list-name').focus();
+  };
+  $('#new-list').addEventListener('click', () => openListForm('new'));
+  $('#rename-list').addEventListener('click', () => openListForm('rename'));
+  $('#list-cancel').addEventListener('click', () => { $('#list-form').hidden = true; });
+  $('#list-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('#list-name').value.trim();
+    if (!name) return;
+    $('#list-form').hidden = true;
+    todo(listMode === 'rename' ? { op: 'renameList', name } : { op: 'createList', name });
+  });
+  let sure = 0;
+  $('#delete-list').addEventListener('click', (e) => {
+    if (Date.now() - sure > 4000) { sure = Date.now(); e.target.textContent = 'Tap again to delete'; setTimeout(() => { e.target.textContent = 'Delete list'; }, 4000); return; }
+    sure = 0;
+    todo({ op: 'deleteList' });
+  });
 
   $('#pair-form').addEventListener('submit', (e) => { e.preventDefault(); pair($('#pin').value); });
   $('#night').addEventListener('change', (e) => act({ kind: 'night', enabled: e.target.checked }));

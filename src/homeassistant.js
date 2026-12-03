@@ -164,6 +164,13 @@ async function hostStats() {
   return cpu == null && memPercent == null ? null : { cpu, memPercent };
 }
 
+// For other modules (to-do lists): call the Home Assistant API with the saved address and token.
+async function api(path, opts) {
+  const c = creds();
+  if (!c) throw new Error('Home Assistant isn\'t connected');
+  return request(c.url, c.token, path, opts);
+}
+
 function init(config) { configRef = config; }
 
-module.exports = { init, save, clear, status, homeassistant, entities, info, hostStats };
+module.exports = { init, save, clear, status, homeassistant, entities, info, hostStats, api };
