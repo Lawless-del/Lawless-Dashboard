@@ -158,6 +158,73 @@ window.WidgetOptions = (() => {
       });
     },
 
+    calendar(box, w, index) {
+      const o = w.options || {};
+      const cds = o.countdowns || [];
+      const days = Number(o.days) || 3;
+      box.innerHTML = `
+        <div class="st-row"><span class="st-name">Days of events</span>
+          <span class="st-seg">${[[1, 'Today'], [3, '3 days'], [7, 'Week']].map(([n, l]) => `<button data-days="${n}" class="${n === days ? 'on' : ''}">${l}</button>`).join('')}</span></div>
+        <label class="st-row"><span class="st-name">Holiday countdowns</span><input type="checkbox" class="st-switch wo-hol" ${o.holidays === false ? '' : 'checked'}></label>
+        <div class="st-name wo-sub">Your countdowns</div>
+        <div class="wo-chips">${cds.length ? cds.map((c, i) => `<span class="wo-chip">${esc(c.emoji || '📅')} ${esc(c.name)} <small>${esc(c.date)}</small><button data-rm="${i}" title="Remove">✕</button></span>`).join('')
+          : '<span class="st-note">Add trips, birthdays or anything else to count down to.</span>'}</div>
+        <div class="wo-add wo-cd"><input class="wo-emoji" value="✈️" maxlength="4" title="Emoji"><input class="wo-cdname" placeholder="e.g. Florida trip"><input type="date" class="wo-cddate"><button class="wo-go">Add</button></div>`;
+      box.querySelectorAll('[data-days]').forEach((b) => b.onclick = async () => {
+        await save(index, { days: Number(b.dataset.days) });
+        editors.calendar(box, window.App.cfg.widgets[index], index);
+      });
+      box.querySelector('.wo-hol').onchange = (e) => save(index, { holidays: e.target.checked ? null : false });
+      box.querySelector('.wo-go').onclick = async () => {
+        const name = box.querySelector('.wo-cdname').value.trim(), date = box.querySelector('.wo-cddate').value;
+        if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { window.LayoutEditor.toast('Give it a name and a date', true); return; }
+        const next = [...cds, { name, date, emoji: box.querySelector('.wo-emoji').value.trim() || '📅' }].sort((a, b) => a.date.localeCompare(b.date));
+        await save(index, { countdowns: next });
+        editors.calendar(box, window.App.cfg.widgets[index], index);
+      };
+      box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => {
+        await save(index, { countdowns: cds.filter((_, i) => i !== Number(b.dataset.rm)) });
+        editors.calendar(box, window.App.cfg.widgets[index], index);
+      });
+    },
+
+    network(box, w, index) {
+      const o = w.options || {};
+      const devs = o.devices || [];
+      const every = o.speedEveryMinutes === 0 ? 0 : Number(o.speedEveryMinutes) || 60;
+      box.innerHTML = `
+        <div class="st-row"><span class="st-name">Speed test</span>
+          <span class="st-seg">${[[30, '30 min'], [60, 'Hourly'], [240, '4 hrs'], [0, 'Off']].map(([n, l]) => `<button data-every="${n}" class="${n === every ? 'on' : ''}">${l}</button>`).join('')}</span></div>
+        <div class="st-name wo-sub">Devices to watch</div>
+        <div class="wo-chips">${devs.length ? devs.map((d, i) => `<span class="wo-chip">${esc(d.name)} <small>${esc(d.ip)}</small><button data-rm="${i}" title="Remove">✕</button></span>`).join('')
+          : '<span class="st-note">Add devices by IP address to see if they\'re online (server, printer, cameras…).</span>'}</div>
+        <div class="wo-add"><input class="wo-dname" placeholder="Name, e.g. NAS"><input class="wo-dip" placeholder="192.168.1.20"><button class="wo-go">Add</button></div>
+        <div class="st-note">Each speed test downloads about 10 MB and uploads 5 MB.</div>`;
+      box.querySelectorAll('[data-every]').forEach((b) => b.onclick = async () => {
+        await save(index, { speedEveryMinutes: Number(b.dataset.every) === 60 ? null : Number(b.dataset.every) });
+        editors.network(box, window.App.cfg.widgets[index], index);
+      });
+      box.querySelector('.wo-go').onclick = async () => {
+        const name = box.querySelector('.wo-dname').value.trim(), ip = box.querySelector('.wo-dip').value.trim();
+        if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) { window.LayoutEditor.toast('Enter an IP address like 192.168.1.20', true); return; }
+        await save(index, { devices: [...devs, { name: name || ip, ip }] });
+        editors.network(box, window.App.cfg.widgets[index], index);
+      };
+      box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => {
+        await save(index, { devices: devs.filter((_, i) => i !== Number(b.dataset.rm)) });
+        editors.network(box, window.App.cfg.widgets[index], index);
+      });
+    },
+
+    verse(box, w, index) {
+      const v = (w.options?.version || 'default').toLowerCase();
+      box.innerHTML = `<div class="st-row"><span class="st-name">Translation</span>
+        <select class="wo-ver">${[['default', 'NIV'], ['kjv', 'King James (KJV)'], ['web', 'World English (WEB)'], ['asv', 'American Standard (ASV)'], ['bbe', 'Basic English (BBE)']]
+          .map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="st-note">A new verse every day.</div>`;
+      box.querySelector('.wo-ver').onchange = (e) => save(index, { version: e.target.value === 'default' ? null : e.target.value });
+    },
+
     radar(box, w, index) {
       const z = Number(w.options?.zoom) || 7;
       box.innerHTML = `<div class="st-row"><span class="st-name">Map area</span>

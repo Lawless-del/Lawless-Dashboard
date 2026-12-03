@@ -1,6 +1,6 @@
 {
   "name": "lawless-dashboard",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "A config-driven TV dashboard desktop app: weather, stocks, radio, flight radar, space & sky, and SolarWinds tickets.",
   "main": "src/main.js",
   "scripts": {
@@ -39,6 +39,7 @@
     "url": "https://github.com/Lawless-del/Lawless-Dashboard.git"
   },
   "dependencies": {
+    "ical.js": "^2.2.1",
     "satellite.js": "^5.0.0"
   }
 }

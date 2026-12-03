@@ -10,9 +10,14 @@ const sources = require('./sources');
 const spotify = require('./spotify');
 const photos = require('./photos');
 const homeassistant = require('./homeassistant');
+const calendar = require('./calendar');
+const portainer = require('./portainer');
+const network = require('./network');
 
 spotify.init(config);
 homeassistant.init(config);
+calendar.init(config);
+portainer.init(config, homeassistant);
 // Photo frame pictures are served as ldphoto://img/<path> (see photos.js).
 protocol.registerSchemesAsPrivileged([{ scheme: 'ldphoto', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -146,7 +151,7 @@ ipcMain.handle('widgets:list', () => {
 // Widgets that use a place. They follow the location set in Settings unless they have their own.
 const LOCATION_SOURCES = new Set(['weather', 'flights', 'sky', 'radar', 'gas']);
 // Sources the page may call directly (sportsTeams, cryptoSearch and searchPlaces have their own channels).
-const DATA_SOURCES = new Set(['weather', 'stocks', 'solarwinds', 'lofi', 'worldradio', 'flights', 'sky', 'sports', 'radar', 'crypto', 'gas', 'photos', 'spotify', 'homeassistant']);
+const DATA_SOURCES = new Set(['weather', 'stocks', 'solarwinds', 'lofi', 'worldradio', 'flights', 'sky', 'sports', 'radar', 'crypto', 'gas', 'photos', 'spotify', 'homeassistant', 'calendar', 'network', 'server', 'verse']);
 
 // Generic data fetch: data:get('weather', options) -> sources.weather(options, secrets)
 ipcMain.handle('data:get', async (_e, source, options) => {
@@ -200,6 +205,13 @@ ipcMain.handle('ha:status', () => homeassistant.status());
 ipcMain.handle('ha:save', (_e, url, token) => homeassistant.save(url, token));
 ipcMain.handle('ha:clear', () => homeassistant.clear());
 ipcMain.handle('ha:entities', () => homeassistant.entities());
+ipcMain.handle('calendar:status', () => calendar.status());
+ipcMain.handle('calendar:add', (_e, name, url, color) => calendar.addFeed(name, url, color));
+ipcMain.handle('calendar:remove', (_e, index) => calendar.removeFeed(index));
+ipcMain.handle('portainer:status', () => portainer.status());
+ipcMain.handle('portainer:save', (_e, url, token, env) => portainer.save(url, token, env));
+ipcMain.handle('portainer:clear', () => portainer.clear());
+ipcMain.handle('network:speedtest', () => network.runSpeedTest());
 
 app.whenReady().then(() => {
   protocol.handle('ldphoto', photos.handler(net));

@@ -24,4 +24,11 @@ contextBridge.exposeInMainWorld('dashboard', {
   haSave: (url, token) => ipcRenderer.invoke('ha:save', url, token),
   haClear: () => ipcRenderer.invoke('ha:clear'),
   haEntities: () => ipcRenderer.invoke('ha:entities'),
+  calendarStatus: () => ipcRenderer.invoke('calendar:status'),
+  calendarAdd: (name, url, color) => ipcRenderer.invoke('calendar:add', name, url, color),
+  calendarRemove: (index) => ipcRenderer.invoke('calendar:remove', index),
+  portainerStatus: () => ipcRenderer.invoke('portainer:status'),
+  portainerSave: (url, token, env) => ipcRenderer.invoke('portainer:save', url, token, env),
+  portainerClear: () => ipcRenderer.invoke('portainer:clear'),
+  runSpeedTest: () => ipcRenderer.invoke('network:speedtest'),
 });

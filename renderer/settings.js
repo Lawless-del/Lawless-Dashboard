@@ -6,7 +6,8 @@ window.Settings = (() => {
   let openOpts = null; // index of the widget whose options are showing
 
   const NAMES = { clock: 'Clock', weather: 'Weather', stocks: 'Markets', lofi: 'Lofi Radio', worldradio: 'World Radio', solarwinds: 'Ticket Queue', flights: 'Flight Radar', sky: 'Space & Sky',
-    sports: 'Sports', radar: 'Weather Radar', crypto: 'Crypto', gas: 'Gas Prices', photos: 'Photo Frame', spotify: 'Spotify', homeassistant: 'Home' };
+    sports: 'Sports', radar: 'Weather Radar', crypto: 'Crypto', gas: 'Gas Prices', photos: 'Photo Frame', spotify: 'Spotify', homeassistant: 'Home',
+    calendar: 'Calendar', network: 'Network', server: 'Server', verse: 'Verse of the Day' };
   const widgetName = (w) => w.title || w.options?.title || D.widgets[w.type]?.title || NAMES[w.type] || w.type;
 
   function saveDisplay(changes) {
@@ -218,6 +219,56 @@ window.Settings = (() => {
       <div class="st-note">Make a token in Home Assistant under your profile › Security › Long-lived access tokens. It's saved only on this PC.</div>`;
   }
 
+  // ---- Calendar links (private iCal addresses; kept in config.json on this PC) ----
+  async function renderCal(note) {
+    const box = panel.querySelector('.st-cal');
+    let list = [];
+    try { list = await window.dashboard.calendarStatus(); } catch { /* ignore */ }
+    const msg = note ? `<div class="st-note ${note.bad ? 'bad' : ''}">${D.esc(note.text)}</div>` : '';
+    box.innerHTML = `
+      ${list.map((c) => `<div class="st-row"><span class="st-cal-dot" style="${c.color ? `background:${D.esc(c.color)}` : ''}"></span>
+        <span class="st-name">${D.esc(c.name)}<br><span class="muted st-small">${D.esc(c.host)}</span></span>
+        <button class="st-cal-rm ghost" data-cal="${c.index}">Remove</button></div>`).join('')}
+      <div class="st-ha-form">
+        <input class="st-cal-url" placeholder="Secret address in iCal format (…/basic.ics)" spellcheck="false" autocomplete="off">
+        <div class="st-cal-row"><input class="st-cal-name" placeholder="Name (optional)" spellcheck="false"><input type="color" class="st-cal-color" value="#6ee7ff" title="Color"><button class="st-cal-add">Add calendar</button></div>
+      </div>${msg}
+      <div class="st-note">In Google Calendar on the web: Settings › your calendar › Integrate calendar › copy <b>Secret address in iCal format</b>. Add one for each calendar you want. The address stays on this PC.</div>`;
+  }
+
+  // ---- Portainer (address + access token; the token stays in config.json on this PC) ----
+  async function renderPT(note) {
+    const box = panel.querySelector('.st-pt');
+    let s;
+    try { s = await window.dashboard.portainerStatus(); } catch (e) { box.innerHTML = `<div class="st-note bad">${D.esc(e.message)}</div>`; return; }
+    const msg = note ? `<div class="st-note ${note.bad ? 'bad' : ''}">${D.esc(note.text)}</div>` : '';
+    if (s.connected) {
+      box.innerHTML = `
+        <div class="st-row"><span class="st-name"><span class="st-ok pt">●</span> Connected · ${D.esc(s.environment)}<br><span class="muted st-small">${D.esc(s.url)}</span></span>
+          <button class="st-pt-clear ghost">Disconnect</button></div>${msg}
+        <div class="st-note">Turn on the Server widget above to see CPU, memory and containers.</div>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="st-ha-form st-pt-form">
+        <input class="st-pt-url" placeholder="https://portainer.lawless.media" spellcheck="false" autocomplete="off">
+        <input class="st-pt-token" type="password" placeholder="Access token" spellcheck="false" autocomplete="off">
+        <div class="st-cal-row"><input class="st-pt-env" placeholder="Environment (local)" spellcheck="false"><button class="st-pt-save">Connect</button></div>
+      </div>${msg}
+      <div class="st-note">Make a token in Portainer under My account › Access tokens. It's saved only on this PC.</div>`;
+  }
+
+  async function panelAction(fn, okText, rerender, refreshType) {
+    try {
+      await fn();
+      if (okText) window.LayoutEditor.toast(okText);
+      rerender();
+      window.App.items.filter((it) => it.type === refreshType).forEach((it) => it.ctx?.refresh?.());
+    } catch (e) {
+      rerender({ text: String(e.message).replace(/^.*?Error: /, ''), bad: true });
+    }
+  }
+
   async function haAction(fn, okText) {
     try {
       await fn();
@@ -303,7 +354,7 @@ window.Settings = (() => {
     open = on;
     if (on && window.LayoutEditor.isEditing()) window.LayoutEditor.setEditing(false);
     document.body.classList.toggle('settings-open', on);
-    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); }
+    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); renderCal(); renderPT(); }
   }
 
   function init() {
@@ -325,6 +376,8 @@ window.Settings = (() => {
         <section><h4>Widgets</h4><div class="st-widgets"></div></section>
         <section><h4>Spotify</h4><div class="st-spotify"></div></section>
         <section><h4>Home Assistant</h4><div class="st-ha"></div></section>
+        <section><h4>Calendar</h4><div class="st-cal"></div></section>
+        <section><h4>Portainer</h4><div class="st-pt"></div></section>
         <section><h4>Theme</h4><div class="st-themes"></div>
           <div class="st-custom">
             <label>Accent <input type="color" data-k="accent"></label>
@@ -408,6 +461,20 @@ window.Settings = (() => {
         haAction(() => window.dashboard.haSave(url, token), 'Home Assistant connected');
         return;
       }
+      if (e.target.closest('.st-cal-add')) {
+        const url = panel.querySelector('.st-cal-url').value.trim();
+        if (!url) return;
+        e.target.closest('.st-cal-add').textContent = 'Checking…';
+        panelAction(() => window.dashboard.calendarAdd(panel.querySelector('.st-cal-name').value, url, panel.querySelector('.st-cal-color').value), 'Calendar added', renderCal, 'calendar');
+        return;
+      }
+      if (e.target.closest('.st-cal-rm')) { panelAction(() => window.dashboard.calendarRemove(Number(e.target.closest('.st-cal-rm').dataset.cal)), 'Calendar removed', renderCal, 'calendar'); return; }
+      if (e.target.closest('.st-pt-save')) {
+        e.target.closest('.st-pt-save').textContent = 'Checking…';
+        panelAction(() => window.dashboard.portainerSave(panel.querySelector('.st-pt-url').value, panel.querySelector('.st-pt-token').value, panel.querySelector('.st-pt-env').value), 'Portainer connected', renderPT, 'server');
+        return;
+      }
+      if (e.target.closest('.st-pt-clear')) { panelAction(() => window.dashboard.portainerClear(), 'Portainer disconnected', renderPT, 'server'); return; }
       if (e.target.closest('.st-ha-clear')) { haAction(() => window.dashboard.haClear(), 'Home Assistant disconnected'); return; }
       if (e.target.closest('.st-sp-clear')) { spotifyAction(() => window.dashboard.spotifySetClientId('')); return; }
       if (e.target.closest('.st-sp-disc')) { spotifyAction(() => window.dashboard.spotifyDisconnect(), 'Spotify disconnected'); return; }
@@ -451,7 +518,8 @@ window.Settings = (() => {
     panel.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       if (e.target.classList.contains('st-sp-id')) panel.querySelector('.st-sp-save').click();
-      else if (e.target.closest('.st-ha-form')) panel.querySelector('.st-ha-save').click();
+      else if (e.target.closest('.st-pt-form')) panel.querySelector('.st-pt-save').click();
+      else if (e.target.closest('.st-ha-form') && panel.querySelector('.st-ha .st-ha-save') && e.target.closest('.st-ha')) panel.querySelector('.st-ha-save').click();
     });
     window.dashboard.onDisplaysChanged(() => { if (open) renderDisplays(); });
 

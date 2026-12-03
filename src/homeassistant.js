@@ -133,6 +133,37 @@ async function entities() {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// For the Server widget: Home Assistant's version and when it last started, and the host's CPU and
+// memory from the System Monitor integration (if it's set up). null when Home Assistant isn't connected.
+let statesCache = { at: 0, list: null };
+async function statesCached(c) {
+  if (statesCache.list && Date.now() - statesCache.at < 20e3) return statesCache.list;
+  statesCache = { at: Date.now(), list: await request(c.url, c.token, '/api/states') };
+  return statesCache.list;
+}
+
+async function info() {
+  const c = creds();
+  if (!c) return null;
+  const cfg = await request(c.url, c.token, '/api/config');
+  const states = await statesCached(c).catch(() => []);
+  const up = states.find((e) => /^sensor\..*(uptime|last_boot|last_restart)/.test(e.entity_id) && !Number.isNaN(Date.parse(e.state)));
+  return { version: cfg.version || '', name: cfg.location_name || '', since: up ? Date.parse(up.state) : null };
+}
+
+async function hostStats() {
+  const c = creds();
+  if (!c) return null;
+  const states = await statesCached(c);
+  const num = (re) => {
+    const e = states.find((x) => re.test(x.entity_id) && x.attributes?.unit_of_measurement === '%' && !Number.isNaN(Number(x.state)));
+    return e ? Number(e.state) : null;
+  };
+  const cpu = num(/^sensor\.(system_monitor_)?processor_use/);
+  const memPercent = num(/^sensor\.(system_monitor_)?memory_(use_percent|usage)/);
+  return cpu == null && memPercent == null ? null : { cpu, memPercent };
+}
+
 function init(config) { configRef = config; }
 
-module.exports = { init, save, clear, status, homeassistant, entities };
+module.exports = { init, save, clear, status, homeassistant, entities, info, hostStats };

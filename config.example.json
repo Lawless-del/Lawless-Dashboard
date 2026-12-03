@@ -194,6 +194,12 @@
     },
     "homeassistant": {
       "_comment": "Filled in for you from Settings › Home Assistant (address and access token). Nothing to edit here."
+    },
+    "calendar": {
+      "_comment": "Filled in for you from Settings › Calendar (private iCal links). Nothing to edit here."
+    },
+    "portainer": {
+      "_comment": "Filled in for you from Settings › Portainer (address and access token). Nothing to edit here."
     }
   }
 }

@@ -1,6 +1,6 @@
 # Lawless Dashboard
 
-A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, a weather radar, stock market, crypto, gas prices, sports scores, a photo frame, Spotify, Home Assistant, a lofi radio player, a world radio browser, a flight radar, a space & sky panel, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
+A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, a weather radar, stock market, crypto, gas prices, sports scores, a photo frame, Spotify, Home Assistant, a calendar with countdowns, network health, server stats from Portainer, a verse of the day, a lofi radio player, a world radio browser, a flight radar, a space & sky panel, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
 
 ![Dashboard preview](docs/preview.png)
 
@@ -53,9 +53,11 @@ Press **S**, or move the mouse and click the gear icon.
 
 - **Location:** search for your city once, and Weather, Weather Radar, Gas Prices, Flight Radar and Space & Sky all use it. Switch between °F and °C here too.
 - **Screen:** choose which monitor the dashboard shows on.
-- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it. Widgets with an **Options** button have their own settings: sports teams, crypto coins, the photo folder, the radar map area, the gas price state and which Home Assistant entities to show.
+- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it. Widgets with an **Options** button have their own settings: sports teams, crypto coins, the photo folder, the radar map area, the gas price state, which Home Assistant entities to show, calendar days and countdowns, the network speed test schedule and devices to watch, and the Bible translation.
 - **Spotify:** paste your Spotify Client ID and press Connect. See [Spotify](#spotify) below.
 - **Home Assistant:** enter your Home Assistant address and an access token. See [Home Assistant](#home-assistant) below.
+- **Calendar:** add your Google Calendar (or any iCal) links. See [Calendar](#calendar) below.
+- **Portainer:** enter your Portainer address, an access token and the environment name. See [Server stats](#server-stats) below.
 - **Theme:** pick one of 8 color themes (Midnight, Aurora, Sunset, Ocean, Ember, Grape, Graphite, Daylight), or choose your own accent colors.
 - **Display:** text size, grid columns and rows (add a row to make room for more widgets), snap step for arranging, and whether the background slowly moves.
 
@@ -175,6 +177,29 @@ Set up, all inside the app:
 
 The token is saved in the `secrets` block of `config.json` on this PC and is never shown on screen or sent to the dashboard page.
 
+### Calendar
+Today's events and the next few days from Google Calendar (or any calendar with an iCal link), with what's happening now highlighted, plus countdowns to holidays and your own dates.
+
+1. In Google Calendar on the web, open **Settings**, pick your calendar on the left, and under **Integrate calendar** copy the **Secret address in iCal format**.
+2. In the dashboard, open **Settings › Calendar**, paste it, give it a name and color, and press **Add calendar**. Add as many calendars as you like.
+3. Under **Widgets › Calendar › Options**, choose how many days to show, turn holiday countdowns on or off, and add your own countdowns (trips, birthdays) with an emoji.
+
+The secret address works like a password for that calendar, so it's saved only in `config.json` on this PC. Repeating events, all-day events and moved meetings are handled. Events refresh every 5 minutes.
+
+### Network
+Whether the internet is up, ping, the latest download and upload speed (with a history line), how many devices are on your home network with their names, and up/down for devices you choose to watch. The speed test uses Cloudflare's speed test servers and runs every hour by default (about 10 MB down and 5 MB up each time); change it or turn it off under **Options**, or press **Test now**. Devices are found by a quick scan of your local network every 5 minutes. No accounts or keys.
+
+### Server stats
+CPU, memory and every container (with health and CPU and memory use) from a Docker environment in [Portainer](https://www.portainer.io), plus Home Assistant's version and how long it's been up.
+
+1. In Portainer, open **My account › Access tokens** and add a token.
+2. In the dashboard, open **Settings › Portainer**, enter the address (for example `https://portainer.lawless.media`), paste the token, and enter the environment name (`local`). Press **Connect**; the dashboard checks it before saving.
+
+CPU and memory are what the containers use. If Home Assistant runs on the same machine and has the **System Monitor** integration, the whole machine's CPU and memory are shown instead. Home Assistant's uptime comes from its container (any container with "homeassistant" in its name or image), and its version from the Home Assistant connection in Settings.
+
+### Verse of the day
+A new Bible verse every day from OurManna (NIV), with labs.bible.org as a backup. Under **Options** you can switch to KJV, WEB, ASV or BBE. No key.
+
 ### SolarWinds Service Desk ticket queue
 1. In Service Desk, open **Setup > Users**, pick the user the dashboard should act as (a read-only service account is best), and choose **Actions > Generate JSON Web Token**.
 2. Paste the token into `secrets.solarwinds.apiToken`.
@@ -225,6 +250,10 @@ src/extras.js        Sports (ESPN), weather radar, crypto and gas prices
 src/photos.js        Photo frame folder listing and picture access
 src/spotify.js       Spotify sign-in and now playing
 src/homeassistant.js Home Assistant status and controls
+src/calendar.js      Calendar feeds (iCal) and countdowns
+src/network.js       Ping, speed test and local device scan
+src/portainer.js     Server stats from Portainer
+src/verse.js         Verse of the day
 src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets
 renderer/layout.js   Drag and resize editor

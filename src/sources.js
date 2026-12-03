@@ -276,6 +276,10 @@ const extras = require('./extras');
 const photosImpl = require('./photos');
 const spotifyImpl = require('./spotify');
 const haImpl = require('./homeassistant');
+const calendarImpl = require('./calendar');
+const networkImpl = require('./network');
+const portainerImpl = require('./portainer');
+const verseImpl = require('./verse');
 
 const helpers = { resolvePlace, getJson };
 const sports = (opts, secrets) => extras.sports(opts, secrets, helpers);
@@ -285,10 +289,15 @@ const gas = (opts) => extras.gas(opts);
 const photos = async (opts) => photosImpl.listPhotos(opts.folder);
 const spotify = (opts) => spotifyImpl.nowPlaying(opts);
 const homeassistant = (opts) => haImpl.homeassistant(opts);
+const calendar = (opts) => calendarImpl.calendar(opts);
+const network = (opts) => networkImpl.network(opts);
+const server = () => portainerImpl.server();
+const verse = (opts) => verseImpl.verse(opts);
 const sportsTeams = (league) => extras.sportsTeams(league, helpers);
 const cryptoSearch = (q) => extras.cryptoSearch(q, helpers);
 
 module.exports = {
   weather, stocks, solarwinds, lofi, worldradio, flights, sky, sports, radar, crypto, gas, photos, spotify, homeassistant,
+  calendar, network, server, verse,
   searchPlaces, sportsTeams, cryptoSearch,
 };
