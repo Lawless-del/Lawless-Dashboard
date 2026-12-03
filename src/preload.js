@@ -20,4 +20,8 @@ contextBridge.exposeInMainWorld('dashboard', {
   spotifySetClientId: (id) => ipcRenderer.invoke('spotify:setClientId', id),
   spotifyConnect: () => ipcRenderer.invoke('spotify:connect'),
   spotifyDisconnect: () => ipcRenderer.invoke('spotify:disconnect'),
+  haStatus: () => ipcRenderer.invoke('ha:status'),
+  haSave: (url, token) => ipcRenderer.invoke('ha:save', url, token),
+  haClear: () => ipcRenderer.invoke('ha:clear'),
+  haEntities: () => ipcRenderer.invoke('ha:entities'),
 });

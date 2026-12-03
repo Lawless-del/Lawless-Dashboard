@@ -191,6 +191,9 @@
     },
     "spotify": {
       "_comment": "Filled in for you from Settings › Spotify (Client ID and sign-in). Nothing to edit here."
+    },
+    "homeassistant": {
+      "_comment": "Filled in for you from Settings › Home Assistant (address and access token). Nothing to edit here."
     }
   }
 }

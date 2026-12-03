@@ -6,7 +6,7 @@ window.Settings = (() => {
   let openOpts = null; // index of the widget whose options are showing
 
   const NAMES = { clock: 'Clock', weather: 'Weather', stocks: 'Markets', lofi: 'Lofi Radio', worldradio: 'World Radio', solarwinds: 'Ticket Queue', flights: 'Flight Radar', sky: 'Space & Sky',
-    sports: 'Sports', radar: 'Weather Radar', crypto: 'Crypto', gas: 'Gas Prices', photos: 'Photo Frame', spotify: 'Spotify' };
+    sports: 'Sports', radar: 'Weather Radar', crypto: 'Crypto', gas: 'Gas Prices', photos: 'Photo Frame', spotify: 'Spotify', homeassistant: 'Home' };
   const widgetName = (w) => w.title || w.options?.title || D.widgets[w.type]?.title || NAMES[w.type] || w.type;
 
   function saveDisplay(changes) {
@@ -196,6 +196,40 @@ window.Settings = (() => {
       <div class="st-note">Turn on the Spotify widget above to show what's playing. Skip and pause need Spotify Premium.</div>`;
   }
 
+  // ---- Home Assistant (address + long-lived token; the token stays in config.json on this PC) ----
+  async function renderHA(note) {
+    const box = panel.querySelector('.st-ha');
+    let s;
+    try { s = await window.dashboard.haStatus(); } catch (e) { box.innerHTML = `<div class="st-note bad">${D.esc(e.message)}</div>`; return; }
+    const msg = note ? `<div class="st-note ${note.bad ? 'bad' : ''}">${D.esc(note.text)}</div>` : '';
+    if (s.connected) {
+      box.innerHTML = `
+        <div class="st-row"><span class="st-name"><span class="st-ok ha">●</span> Connected${s.name ? ` to ${D.esc(s.name)}` : ''}<br><span class="muted st-small">${D.esc(s.url)}</span></span>
+          <button class="st-ha-clear ghost">Disconnect</button></div>${msg}
+        <div class="st-note">Turn on the Home widget above, then use its Options to pick what to show.</div>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="st-ha-form">
+        <input class="st-ha-url" placeholder="http://homeassistant.local:8123" spellcheck="false" autocomplete="off">
+        <input class="st-ha-token" type="password" placeholder="Long-lived access token" spellcheck="false" autocomplete="off">
+        <button class="st-ha-save">Connect</button>
+      </div>${msg}
+      <div class="st-note">Make a token in Home Assistant under your profile › Security › Long-lived access tokens. It's saved only on this PC.</div>`;
+  }
+
+  async function haAction(fn, okText) {
+    try {
+      await fn();
+      if (okText) window.LayoutEditor.toast(okText);
+      renderHA();
+      render();
+      window.App.items.filter((it) => it.type === 'homeassistant').forEach((it) => it.ctx?.refresh?.());
+    } catch (e) {
+      renderHA({ text: String(e.message).replace(/^.*?Error: /, ''), bad: true });
+    }
+  }
+
   async function spotifyAction(fn, okText) {
     try {
       await fn();
@@ -269,7 +303,7 @@ window.Settings = (() => {
     open = on;
     if (on && window.LayoutEditor.isEditing()) window.LayoutEditor.setEditing(false);
     document.body.classList.toggle('settings-open', on);
-    if (on) { render(); renderDisplays(); renderSpotify(); }
+    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); }
   }
 
   function init() {
@@ -290,6 +324,7 @@ window.Settings = (() => {
         </section>
         <section><h4>Widgets</h4><div class="st-widgets"></div></section>
         <section><h4>Spotify</h4><div class="st-spotify"></div></section>
+        <section><h4>Home Assistant</h4><div class="st-ha"></div></section>
         <section><h4>Theme</h4><div class="st-themes"></div>
           <div class="st-custom">
             <label>Accent <input type="color" data-k="accent"></label>
@@ -366,6 +401,14 @@ window.Settings = (() => {
         if (id) spotifyAction(() => window.dashboard.spotifySetClientId(id), 'Client ID saved');
         return;
       }
+      if (e.target.closest('.st-ha-save')) {
+        const url = panel.querySelector('.st-ha-url').value.trim();
+        const token = panel.querySelector('.st-ha-token').value.trim();
+        e.target.closest('.st-ha-save').textContent = 'Checking…';
+        haAction(() => window.dashboard.haSave(url, token), 'Home Assistant connected');
+        return;
+      }
+      if (e.target.closest('.st-ha-clear')) { haAction(() => window.dashboard.haClear(), 'Home Assistant disconnected'); return; }
       if (e.target.closest('.st-sp-clear')) { spotifyAction(() => window.dashboard.spotifySetClientId('')); return; }
       if (e.target.closest('.st-sp-disc')) { spotifyAction(() => window.dashboard.spotifyDisconnect(), 'Spotify disconnected'); return; }
       if (e.target.closest('.st-sp-connect')) {
@@ -405,7 +448,11 @@ window.Settings = (() => {
     });
 
     panel.querySelector('.st-loc-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchLocation(); });
-    panel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('st-sp-id')) panel.querySelector('.st-sp-save').click(); });
+    panel.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      if (e.target.classList.contains('st-sp-id')) panel.querySelector('.st-sp-save').click();
+      else if (e.target.closest('.st-ha-form')) panel.querySelector('.st-ha-save').click();
+    });
     window.dashboard.onDisplaysChanged(() => { if (open) renderDisplays(); });
 
     document.getElementById('settings-toggle').onclick = () => setOpen(!open);

@@ -1,6 +1,6 @@
 # Lawless Dashboard
 
-A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, a weather radar, stock market, crypto, gas prices, sports scores, a photo frame, Spotify, a lofi radio player, a world radio browser, a flight radar, a space & sky panel, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
+A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, a weather radar, stock market, crypto, gas prices, sports scores, a photo frame, Spotify, Home Assistant, a lofi radio player, a world radio browser, a flight radar, a space & sky panel, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
 
 ![Dashboard preview](docs/preview.png)
 
@@ -53,8 +53,9 @@ Press **S**, or move the mouse and click the gear icon.
 
 - **Location:** search for your city once, and Weather, Weather Radar, Gas Prices, Flight Radar and Space & Sky all use it. Switch between °F and °C here too.
 - **Screen:** choose which monitor the dashboard shows on.
-- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it. Widgets with an **Options** button have their own settings: sports teams, crypto coins, the photo folder, the radar map area and the gas price state.
+- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it. Widgets with an **Options** button have their own settings: sports teams, crypto coins, the photo folder, the radar map area, the gas price state and which Home Assistant entities to show.
 - **Spotify:** paste your Spotify Client ID and press Connect. See [Spotify](#spotify) below.
+- **Home Assistant:** enter your Home Assistant address and an access token. See [Home Assistant](#home-assistant) below.
 - **Theme:** pick one of 8 color themes (Midnight, Aurora, Sunset, Ocean, Ember, Grape, Graphite, Daylight), or choose your own accent colors.
 - **Display:** text size, grid columns and rows (add a row to make room for more widgets), snap step for arranging, and whether the background slowly moves.
 
@@ -164,6 +165,16 @@ Set up once, all inside the app:
 
 No client secret is needed. The Client ID and sign-in token are saved in the `secrets` block of `config.json` on this PC and are never shown on screen.
 
+### Home Assistant
+Smart-home status from [Home Assistant](https://www.home-assistant.io): thermostats, lights, switches, locks, doors and windows, garage doors, sensors and people. Tap a light, switch or fan to turn it on or off, and use **−** and **+** on a thermostat to change the set temperature. Locks, doors and alarms are shown only, never changed from the TV. Open doors and unlocked locks are outlined in red.
+
+Set up, all inside the app:
+1. In Home Assistant, open your profile, then **Security › Long-lived access tokens**, and create a token.
+2. Open **Settings › Home Assistant** in the dashboard, enter the address (for example `http://homeassistant.local:8123`) and paste the token, then press **Connect**. The dashboard checks both before saving.
+3. Turn on the **Home** widget. It shows your thermostats, locks, doors and lights automatically; use its **Options** to pick exactly which entities to show.
+
+The token is saved in the `secrets` block of `config.json` on this PC and is never shown on screen or sent to the dashboard page.
+
 ### SolarWinds Service Desk ticket queue
 1. In Service Desk, open **Setup > Users**, pick the user the dashboard should act as (a read-only service account is best), and choose **Actions > Generate JSON Web Token**.
 2. Paste the token into `secrets.solarwinds.apiToken`.
@@ -213,6 +224,7 @@ src/space.js         Sun, moon, ISS passes and NASA picture of the day
 src/extras.js        Sports (ESPN), weather radar, crypto and gas prices
 src/photos.js        Photo frame folder listing and picture access
 src/spotify.js       Spotify sign-in and now playing
+src/homeassistant.js Home Assistant status and controls
 src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets
 renderer/layout.js   Drag and resize editor

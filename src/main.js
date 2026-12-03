@@ -9,8 +9,10 @@ const config = require('./config');
 const sources = require('./sources');
 const spotify = require('./spotify');
 const photos = require('./photos');
+const homeassistant = require('./homeassistant');
 
 spotify.init(config);
+homeassistant.init(config);
 // Photo frame pictures are served as ldphoto://img/<path> (see photos.js).
 protocol.registerSchemesAsPrivileged([{ scheme: 'ldphoto', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -144,7 +146,7 @@ ipcMain.handle('widgets:list', () => {
 // Widgets that use a place. They follow the location set in Settings unless they have their own.
 const LOCATION_SOURCES = new Set(['weather', 'flights', 'sky', 'radar', 'gas']);
 // Sources the page may call directly (sportsTeams, cryptoSearch and searchPlaces have their own channels).
-const DATA_SOURCES = new Set(['weather', 'stocks', 'solarwinds', 'lofi', 'worldradio', 'flights', 'sky', 'sports', 'radar', 'crypto', 'gas', 'photos', 'spotify']);
+const DATA_SOURCES = new Set(['weather', 'stocks', 'solarwinds', 'lofi', 'worldradio', 'flights', 'sky', 'sports', 'radar', 'crypto', 'gas', 'photos', 'spotify', 'homeassistant']);
 
 // Generic data fetch: data:get('weather', options) -> sources.weather(options, secrets)
 ipcMain.handle('data:get', async (_e, source, options) => {
@@ -194,6 +196,10 @@ ipcMain.handle('spotify:connect', async () => {
   return r;
 });
 ipcMain.handle('spotify:disconnect', () => spotify.disconnect());
+ipcMain.handle('ha:status', () => homeassistant.status());
+ipcMain.handle('ha:save', (_e, url, token) => homeassistant.save(url, token));
+ipcMain.handle('ha:clear', () => homeassistant.clear());
+ipcMain.handle('ha:entities', () => homeassistant.entities());
 
 app.whenReady().then(() => {
   protocol.handle('ldphoto', photos.handler(net));

@@ -125,6 +125,39 @@ window.WidgetOptions = (() => {
       box.querySelector('.wo-shuffle').onchange = (e) => save(index, { shuffle: e.target.checked ? null : false });
     },
 
+    async homeassistant(box, w, index) {
+      const picked = w.options?.entities || [];
+      box.innerHTML = '<div class="st-note">Loading your entities…</div>';
+      let all;
+      try { all = await window.dashboard.haEntities(); } catch (e) { box.innerHTML = `<div class="st-note bad">${esc(clean(e))}</div>`; return; }
+      const name = (id) => all.find((x) => x.id === id)?.name || id;
+      box.innerHTML = `
+        <div class="wo-chips">${picked.length ? picked.map((id, i) => `<span class="wo-chip">${esc(name(id))}<button data-rm="${i}" title="Remove">✕</button></span>`).join('')
+          : '<span class="st-note">Showing lights, thermostats, locks and doors automatically. Pick entities to choose exactly what shows.</span>'}</div>
+        <div class="wo-add"><input class="wo-q" placeholder="Filter, e.g. kitchen, thermostat, door" spellcheck="false"></div>
+        <div class="wo-results wo-ents"></div>`;
+      const q = box.querySelector('.wo-q'), out = box.querySelector('.wo-ents');
+      const list = () => {
+        const f = q.value.trim().toLowerCase();
+        const hits = all.filter((x) => !picked.includes(x.id) && (!f || x.name.toLowerCase().includes(f) || x.id.includes(f))).slice(0, 30);
+        out.innerHTML = hits.map((x) => `<button class="st-loc-hit wo-hit" data-eid="${esc(x.id)}"><b>${esc(x.name)}</b><span>${esc(x.domain.replace(/_/g, ' '))} · ${esc(x.state)}</span></button>`).join('')
+          || '<div class="st-note">Nothing matches.</div>';
+      };
+      q.oninput = list;
+      list();
+      out.onclick = async (e) => {
+        const b = e.target.closest('[data-eid]');
+        if (!b) return;
+        await save(index, { entities: [...picked, b.dataset.eid] });
+        editors.homeassistant(box, window.App.cfg.widgets[index], index);
+      };
+      box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => {
+        const next = picked.filter((_, i) => i !== Number(b.dataset.rm));
+        await save(index, { entities: next.length ? next : null });
+        editors.homeassistant(box, window.App.cfg.widgets[index], index);
+      });
+    },
+
     radar(box, w, index) {
       const z = Number(w.options?.zoom) || 7;
       box.innerHTML = `<div class="st-row"><span class="st-name">Map area</span>

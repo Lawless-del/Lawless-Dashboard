@@ -275,6 +275,7 @@ const sky = (opts, secrets) => skyImpl(opts, secrets, { resolvePlace, getJson })
 const extras = require('./extras');
 const photosImpl = require('./photos');
 const spotifyImpl = require('./spotify');
+const haImpl = require('./homeassistant');
 
 const helpers = { resolvePlace, getJson };
 const sports = (opts, secrets) => extras.sports(opts, secrets, helpers);
@@ -283,10 +284,11 @@ const crypto = (opts, secrets) => extras.crypto(opts, secrets, helpers);
 const gas = (opts) => extras.gas(opts);
 const photos = async (opts) => photosImpl.listPhotos(opts.folder);
 const spotify = (opts) => spotifyImpl.nowPlaying(opts);
+const homeassistant = (opts) => haImpl.homeassistant(opts);
 const sportsTeams = (league) => extras.sportsTeams(league, helpers);
 const cryptoSearch = (q) => extras.cryptoSearch(q, helpers);
 
 module.exports = {
-  weather, stocks, solarwinds, lofi, worldradio, flights, sky, sports, radar, crypto, gas, photos, spotify,
+  weather, stocks, solarwinds, lofi, worldradio, flights, sky, sports, radar, crypto, gas, photos, spotify, homeassistant,
   searchPlaces, sportsTeams, cryptoSearch,
 };
