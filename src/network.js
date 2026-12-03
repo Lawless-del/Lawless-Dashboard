@@ -130,6 +130,11 @@ async function scanDevices(watched) {
     const arp = await arpTable();
     for (const ip of arp.keys()) if (ip.startsWith(`${sub.base}.`) && !ip.endsWith('.255')) alive.add(ip);
     alive.add(sub.self);
+    // A VPN or virtual adapter can answer for every address with one MAC ("proxy ARP").
+    // Those aren't real devices, so drop any MAC that shows up on more than 3 addresses.
+    const perMac = new Map();
+    for (const ip of alive) { const m = arp.get(ip); if (m) perMac.set(m, (perMac.get(m) || 0) + 1); }
+    for (const ip of [...alive]) { const m = arp.get(ip); if (m && perMac.get(m) > 3 && ip !== sub.self) alive.delete(ip); }
     const names = new Map((watched || []).map((w) => [w.ip, w.name]));
     const devices = await Promise.all([...alive].map(async (ip) => {
       let name = names.get(ip) || (ip === sub.self ? os.hostname() : '');
