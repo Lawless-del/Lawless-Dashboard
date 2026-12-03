@@ -42,7 +42,7 @@ The portable `.exe` updates itself. When it starts, and every 6 hours while it r
 
 The zip build and running from source only show that a newer version is available.
 
-Updates come from the public repo named in `package.json` (`updateRepo`), so no token is needed or stored. To ship an update, publish a release there with a higher version tag (for example `v1.8.1`) that includes the `Lawless-Dashboard-<version>-portable.exe` file.
+Updates come from this public repo's GitHub releases (`updateRepo` in `package.json`), so no token is needed or stored. To ship an update, publish a release with a higher version tag (for example `v1.8.1`) that includes the `Lawless-Dashboard-<version>-portable.exe` file.
 
 ## Arrange widgets
 
