@@ -258,6 +258,29 @@ window.Settings = (() => {
       <div class="st-note">Make a token in Portainer under My account › Access tokens. It's saved only on this PC.</div>`;
   }
 
+  // ---- Updates ----
+  const UPD_TEXT = {
+    idle: () => 'Checks for updates when the app starts and every 6 hours.',
+    checking: () => 'Checking for updates…',
+    current: (u) => `You're on the newest version${u.checkedAt ? ` (checked ${new Date(u.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })})` : ''}.`,
+    available: (u) => `Version ${u.latest} is available. This copy can't update itself (only the portable .exe can); download it from the releases page.`,
+    downloading: (u) => `Downloading version ${u.latest}… ${u.progress || 0}%`,
+    ready: (u) => `Version ${u.latest} is downloaded. It installs between 3 and 5 AM, or press Update now.`,
+    restarting: (u) => `Installing ${u.latest} and restarting…`,
+    error: (u) => u.error || 'Update check failed',
+  };
+  async function renderUpdates(u) {
+    const box = panel.querySelector('.st-upd');
+    if (!box) return;
+    try { u = u || await window.dashboard.updateStatus(); } catch { return; }
+    const text = (UPD_TEXT[u.status] || UPD_TEXT.idle)(u);
+    box.innerHTML = `
+      <div class="st-row"><span class="st-name">Version <b>${D.esc(u.current)}</b></span>
+        <button class="st-upd-check ghost" ${u.status === 'checking' || u.status === 'downloading' ? 'disabled' : ''}>${u.status === 'ready' ? 'Update now' : 'Check now'}</button></div>
+      <div class="st-note ${u.status === 'error' ? 'bad' : ''}">${D.esc(text)}${u.status === 'available' && u.url ? ` <a href="${D.esc(u.url)}" target="_blank">Open releases</a>` : ''}</div>
+      <label class="st-row"><span class="st-name">Update automatically</span><input type="checkbox" class="st-switch st-upd-auto" ${u.enabled ? 'checked' : ''}></label>`;
+  }
+
   async function panelAction(fn, okText, rerender, refreshType) {
     try {
       await fn();
@@ -354,7 +377,7 @@ window.Settings = (() => {
     open = on;
     if (on && window.LayoutEditor.isEditing()) window.LayoutEditor.setEditing(false);
     document.body.classList.toggle('settings-open', on);
-    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); renderCal(); renderPT(); }
+    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); renderCal(); renderPT(); renderUpdates(); }
   }
 
   function init() {
@@ -378,6 +401,7 @@ window.Settings = (() => {
         <section><h4>Home Assistant</h4><div class="st-ha"></div></section>
         <section><h4>Calendar</h4><div class="st-cal"></div></section>
         <section><h4>Portainer</h4><div class="st-pt"></div></section>
+        <section><h4>Updates</h4><div class="st-upd"></div></section>
         <section><h4>Theme</h4><div class="st-themes"></div>
           <div class="st-custom">
             <label>Accent <input type="color" data-k="accent"></label>
@@ -411,6 +435,7 @@ window.Settings = (() => {
       const t = e.target;
       if (t.dataset.widget != null) toggleWidget(Number(t.dataset.widget), t.checked);
       else if (t.dataset.add) addWidget(t.dataset.add);
+      else if (t.classList.contains('st-upd-auto')) window.dashboard.setAutoUpdate(t.checked).then((u) => renderUpdates(u));
       else if (t.dataset.k === 'animatedBackground') updateDisplay({ animatedBackground: t.checked ? null : false });
     });
     panel.addEventListener('input', (e) => {
@@ -461,6 +486,7 @@ window.Settings = (() => {
         haAction(() => window.dashboard.haSave(url, token), 'Home Assistant connected');
         return;
       }
+      if (e.target.closest('.st-upd-check')) { window.dashboard.checkForUpdates().then((u) => renderUpdates(u)); return; }
       if (e.target.closest('.st-cal-add')) {
         const url = panel.querySelector('.st-cal-url').value.trim();
         if (!url) return;
@@ -522,6 +548,17 @@ window.Settings = (() => {
       else if (e.target.closest('.st-ha-form') && panel.querySelector('.st-ha .st-ha-save') && e.target.closest('.st-ha')) panel.querySelector('.st-ha-save').click();
     });
     window.dashboard.onDisplaysChanged(() => { if (open) renderDisplays(); });
+    // Update progress: a small pill on screen while downloading or installing, and live text in Settings.
+    const pill = document.createElement('div');
+    pill.className = 'upd-pill';
+    pill.hidden = true;
+    document.body.appendChild(pill);
+    window.dashboard.onUpdateChanged((u) => {
+      if (open) renderUpdates(u);
+      const show = u.status === 'downloading' || u.status === 'restarting';
+      pill.hidden = !show;
+      if (show) pill.innerHTML = `<span class="spinner"></span>${u.status === 'restarting' ? `Installing ${D.esc(u.latest)}…` : `Updating to ${D.esc(u.latest)} · ${u.progress || 0}%`}`;
+    });
 
     document.getElementById('settings-toggle').onclick = () => setOpen(!open);
     document.addEventListener('keydown', (e) => {

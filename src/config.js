@@ -111,6 +111,10 @@ function savePatch(patch) {
     raw.units = patch.units;
     for (const w of raw.widgets || []) if (LOCATION_WIDGETS.includes(w.type) && w.options) delete w.options.units;
   }
+  if (patch.updates && typeof patch.updates.enabled === 'boolean') {
+    raw.updates = raw.updates || {};
+    if (patch.updates.enabled) delete raw.updates.enabled; else raw.updates.enabled = false;
+  }
   if (patch.grid) {
     raw.grid = raw.grid || {};
     for (const k of ['columns', 'rows']) {

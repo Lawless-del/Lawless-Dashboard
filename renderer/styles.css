@@ -720,3 +720,12 @@ body.theme-light .settings .wo-add input[type=date] { color-scheme: light; }
 .verse .vs-s blockquote { font-size: 1.1rem; }
 .verse figcaption { margin-top: .8rem; font-size: 1.05rem; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
 .verse figcaption::before { content: "— "; color: var(--muted); font-weight: 400; }
+
+/* ---- Updates ---- */
+.settings .st-upd button.ghost { font-size: .85rem; padding: .3rem .9rem; background: var(--faint); color: var(--text); }
+.settings .st-upd button:disabled { opacity: .5; }
+.settings .st-upd a { color: var(--accent); }
+.upd-pill { position: fixed; left: 1.2rem; bottom: 1.2rem; z-index: 70; display: flex; align-items: center; gap: .6rem; padding: .5rem 1rem;
+  border-radius: 2rem; background: var(--card); border: 1px solid var(--card-border); backdrop-filter: blur(16px); font-size: .9rem; font-weight: 600; }
+.upd-pill[hidden] { display: none; }
+.upd-pill .spinner { width: 1rem; height: 1rem; border-width: 2px; margin: 0; }

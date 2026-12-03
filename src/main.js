@@ -13,6 +13,7 @@ const homeassistant = require('./homeassistant');
 const calendar = require('./calendar');
 const portainer = require('./portainer');
 const network = require('./network');
+const updater = require('./updater');
 
 spotify.init(config);
 homeassistant.init(config);
@@ -213,8 +214,14 @@ ipcMain.handle('portainer:save', (_e, url, token, env) => portainer.save(url, to
 ipcMain.handle('portainer:clear', () => portainer.clear());
 ipcMain.handle('network:speedtest', () => network.runSpeedTest());
 
+// Updates (see updater.js)
+ipcMain.handle('update:status', () => updater.status());
+ipcMain.handle('update:check', () => updater.check({ manual: true }));
+ipcMain.handle('update:setEnabled', (_e, on) => updater.setEnabled(on));
+
 app.whenReady().then(() => {
   protocol.handle('ldphoto', photos.handler(net));
   createWindow();
+  updater.init(config, (s) => win && !win.isDestroyed() && win.webContents.send('update:changed', s));
 });
 app.on('window-all-closed', () => app.quit());

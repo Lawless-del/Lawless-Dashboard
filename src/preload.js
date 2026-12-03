@@ -31,4 +31,8 @@ contextBridge.exposeInMainWorld('dashboard', {
   portainerSave: (url, token, env) => ipcRenderer.invoke('portainer:save', url, token, env),
   portainerClear: () => ipcRenderer.invoke('portainer:clear'),
   runSpeedTest: () => ipcRenderer.invoke('network:speedtest'),
+  updateStatus: () => ipcRenderer.invoke('update:status'),
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  setAutoUpdate: (on) => ipcRenderer.invoke('update:setEnabled', on),
+  onUpdateChanged: (cb) => ipcRenderer.on('update:changed', (_e, s) => cb(s)),
 });
