@@ -57,8 +57,21 @@ function watch(onChange) {
 // Saves changes made on screen (layout editor, settings menu) back into config.json,
 // keeping everything else in the file (keys, comments, secrets) as it was.
 // patch: { display: {...}, grid: { columns, rows }, widgets: [{ index, position?, enabled? }], add: { type, options, position } }
-const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground', 'monitor', 'monitorId', 'touchMode'];
+const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground', 'monitor', 'monitorId', 'touchMode', 'night'];
 const LOCATION_WIDGETS = ['weather', 'flights', 'sky', 'radar', 'gas'];
+
+// Night mode schedule: { enabled, start: "HH:MM", end: "HH:MM", dim: 0.15-1 }
+function cleanNight(n) {
+  const hhmm = (v, d) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
+  n = n && typeof n === 'object' ? n : {};
+  const dim = Number(n.dim);
+  return {
+    enabled: n.enabled === true,
+    start: hhmm(n.start, '22:00'),
+    end: hhmm(n.end, '06:00'),
+    dim: Number.isFinite(dim) ? Math.min(1, Math.max(0.15, dim)) : 0.5,
+  };
+}
 
 function savePatch(patch) {
   const p = resolvePath();
@@ -68,6 +81,7 @@ function savePatch(patch) {
     for (const k of ALLOWED_DISPLAY) {
       if (!(k in patch.display)) continue;
       if (patch.display[k] == null) delete raw.display[k];
+      else if (k === 'night') raw.display.night = cleanNight(patch.display.night);
       else raw.display[k] = patch.display[k];
     }
   }

@@ -767,3 +767,24 @@ body.touch .lofi .controls button, body.touch .worldradio .wr-now button { width
 body.touch .worldradio select, body.touch .worldradio input, body.touch .worldradio .wr-go { min-height: 2.9rem; }
 body.touch .settings footer button { padding: .9rem 1rem; }
 .settings .st-quit { font-size: .85rem; padding: .3rem .9rem; background: var(--faint); color: var(--text); }
+
+/* Night mode: a dimmed clock on black during the hours set in Settings › Display */
+#night { position: fixed; inset: 0; z-index: 90; background: #000; display: grid; place-items: center;
+  opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s linear 1.2s; cursor: none; }
+body.night #night { opacity: 1; visibility: visible; transition: opacity 1.2s ease; }
+body.night .bg i { animation-play-state: paused; }
+#night .night-clock { text-align: center; opacity: var(--night-dim, .5); color: #fff;
+  transform: translate(var(--nx, 0), var(--ny, 0)); transition: transform 3s ease; }
+#night .night-time { font-size: calc(min(22vw, 38vh)); font-weight: 200; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+#night .night-time .ampm { font-size: .22em; font-weight: 400; margin-left: .3em; opacity: .7; letter-spacing: 0; }
+#night .night-date { font-size: calc(min(3.2vw, 5vh)); font-weight: 300; opacity: .65; margin-top: .6em; }
+.settings .st-night { display: grid; gap: .1rem; }
+.settings .st-night.off { opacity: .45; }
+.settings .st-times { display: flex; align-items: center; gap: .4rem; color: var(--muted); }
+.settings .st-times input[type=time] { background: var(--faint); color: var(--text); border: 1px solid var(--card-border);
+  border-radius: .5rem; padding: .3rem .4rem; font: inherit; color-scheme: dark; }
+body.theme-light .settings .st-times input[type=time] { color-scheme: light; }
+.settings .st-night .st-row:last-child { gap: .8rem; align-items: center; }
+.settings .st-night .st-note { margin-top: 0; }
+body.touch .settings .st-times input[type=time] { min-height: 2.6rem; padding: .4rem .6rem; }
+.settings .st-night-try { white-space: nowrap; flex-shrink: 0; }

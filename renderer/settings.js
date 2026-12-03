@@ -366,6 +366,26 @@ window.Settings = (() => {
     panel.querySelector('[data-k="animatedBackground"]').checked = disp.animatedBackground !== false;
     const touch = disp.touchMode === true ? 'on' : disp.touchMode === false ? 'off' : 'auto';
     panel.querySelectorAll('[data-touch]').forEach((b) => b.classList.toggle('on', b.dataset.touch === touch));
+    const night = nightSettings();
+    panel.querySelector('.st-night-on').checked = night.enabled;
+    panel.querySelector('.st-night').classList.toggle('off', !night.enabled);
+    panel.querySelector('.st-night-start').value = night.start;
+    panel.querySelector('.st-night-end').value = night.end;
+    panel.querySelector('.st-night-dim').value = Math.round(night.dim * 100);
+    panel.querySelector('.st-night-val').textContent = `${Math.round(night.dim * 100)}%`;
+  }
+
+  function fmtTime(hhmm) {
+    const [h, m] = hhmm.split(':').map(Number);
+    return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  function nightSettings() {
+    return { enabled: false, start: '22:00', end: '06:00', dim: 0.5, ...(window.App.cfg.display.night || {}) };
+  }
+  function updateNight(changes) {
+    const next = { ...nightSettings(), ...changes };
+    if (!/^\d\d:\d\d$/.test(next.start) || !/^\d\d:\d\d$/.test(next.end)) return;
+    updateDisplay({ night: next });
   }
 
   function toHex(c) {
@@ -424,6 +444,15 @@ window.Settings = (() => {
           <label class="st-row"><span class="st-name">Moving background</span><input type="checkbox" class="st-switch" data-k="animatedBackground"></label>
           <div class="st-row"><span class="st-name">Touch screen mode</span>
             <span class="st-seg">${[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']].map(([k, l]) => `<button data-touch="${k}">${l}</button>`).join('')}</span></div>
+          <label class="st-row"><span class="st-name">Night mode</span><input type="checkbox" class="st-switch st-night-on"></label>
+          <div class="st-night">
+            <div class="st-row"><span class="st-name">Dim from</span>
+              <span class="st-times"><input type="time" class="st-night-start"> to <input type="time" class="st-night-end"></span></div>
+            <label class="st-row"><span class="st-name">Brightness</span><span class="st-night-val muted"></span></label>
+            <input type="range" min="15" max="100" step="5" class="st-range st-night-dim">
+            <div class="st-row"><span class="muted st-note">Shows only a dimmed clock. Tap or move the mouse to see everything for a minute.</span>
+              <button class="st-night-try ghost">Try it</button></div>
+          </div>
           <label class="st-row"><span class="st-name">Full screen</span><input type="checkbox" class="st-switch st-full"></label>
           <div class="st-row"><span class="st-name">Close the dashboard</span><button class="st-quit ghost">Exit</button></div>
         </section>
@@ -443,11 +472,19 @@ window.Settings = (() => {
       if (t.dataset.widget != null) toggleWidget(Number(t.dataset.widget), t.checked);
       else if (t.dataset.add) addWidget(t.dataset.add);
       else if (t.classList.contains('st-full')) window.dashboard.setFullscreen(t.checked);
+      else if (t.classList.contains('st-night-on')) {
+        updateNight({ enabled: t.checked });
+        const n = nightSettings();
+        window.LayoutEditor.toast(t.checked ? `Night mode on, ${fmtTime(n.start)} to ${fmtTime(n.end)}` : 'Night mode off');
+      } else if (t.classList.contains('st-night-start')) updateNight({ start: t.value });
+      else if (t.classList.contains('st-night-end')) updateNight({ end: t.value });
+      else if (t.classList.contains('st-night-dim')) updateNight({ dim: Number(t.value) / 100 });
       else if (t.classList.contains('st-upd-auto')) window.dashboard.setAutoUpdate(t.checked).then((u) => renderUpdates(u));
       else if (t.dataset.k === 'animatedBackground') updateDisplay({ animatedBackground: t.checked ? null : false });
     });
     panel.addEventListener('input', (e) => {
       const t = e.target;
+      if (t.classList.contains('st-night-dim')) { panel.querySelector('.st-night-val').textContent = `${t.value}%`; return; }
       if (t.dataset.k === 'scale') {
         const v = Number(t.value) / 100;
         window.App.cfg.display.scale = v;
@@ -501,6 +538,7 @@ window.Settings = (() => {
         window.LayoutEditor.toast(v === 'on' ? 'Touch screen mode on' : v === 'off' ? 'Touch screen mode off' : 'Touch screen mode: automatic');
         return;
       }
+      if (e.target.closest('.st-night-try')) { setOpen(false); window.Night.preview(); return; }
       if (e.target.closest('.st-quit')) {
         const b = e.target.closest('.st-quit');
         if (b.dataset.sure) window.dashboard.quit();

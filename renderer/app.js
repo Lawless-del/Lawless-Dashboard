@@ -24,6 +24,7 @@
     // Touch screen mode: on, off, or auto (on when the screen supports touch).
     const hasTouch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
     document.body.classList.toggle('touch', disp.touchMode === true || (disp.touchMode !== false && hasTouch));
+    window.Night?.apply(disp.night);
   }
   function stripUndefined(o) { return Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== '')); }
   cfg.display = cfg.display || {};
@@ -155,4 +156,5 @@
 
   window.App = { cfg, items, grid, columns: g.columns, rows: g.rows, mountWidget, unmountWidget, remountWidget, applyDisplay, refreshLocationWidgets };
   window.Settings.init();
+  window.Night.init();
 })();

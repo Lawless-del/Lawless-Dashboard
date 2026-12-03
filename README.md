@@ -48,6 +48,16 @@ The dashboard works on a touch screen, such as a Surface mounted on a wall. Turn
 
 **Settings › Display** also has a **Full screen** switch and an **Exit** button, in place of F11 and Ctrl+Q.
 
+## Night mode
+
+Turn on **Settings › Display › Night mode** and pick the hours (10 PM to 6 AM by default). During those hours the dashboard fades to a big, dimmed clock on black, so a TV or wall screen doesn't light up the room. **Brightness** sets how bright the clock is.
+
+- Tap the screen, move the mouse or press a key to see the full dashboard. It goes back to the clock after a minute without use.
+- The tap that wakes it only wakes it, so it won't press a button by accident.
+- The clock moves a little each minute so the screen doesn't burn in.
+- **Try it** shows the night view right away.
+- Night mode doesn't stop automatic updates. They still install between 3 and 5 AM.
+
 ## Updates
 
 The portable `.exe` updates itself. When it starts, and every 6 hours while it runs, it checks the releases repo on GitHub for a newer version. When it starts, it downloads the new `.exe` next to itself, swaps the files and restarts (a small "Updating" note shows in the corner). If an update turns up while it's running, it downloads in the background and installs between 3 and 5 AM so the TV isn't interrupted. **Settings › Updates** shows the version, has **Check now** / **Update now**, and a switch to turn automatic updates off.
@@ -279,6 +289,7 @@ src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets
 renderer/layout.js   Drag and resize editor
 renderer/settings.js Settings menu
+renderer/night.js    Night mode (dimmed clock on a schedule)
 renderer/widget-options.js  Per-widget options in Settings
 renderer/themes.js   Color themes
 config.example.json  Template for config.json
