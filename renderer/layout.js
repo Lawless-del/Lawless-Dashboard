@@ -11,6 +11,12 @@ window.LayoutEditor = (() => {
 
   let grid, cols, rows, items, editing = false, snap = 4;
   let guides, ghost, badge, hint, toggleBtn, toast;
+  // Touch screen mode (Settings › Display): bigger handles, buttons always on screen, press and hold to arrange.
+  // body.touch is set by app.js from display.touchMode ("auto" turns it on when the screen supports touch).
+  const isTouch = () => document.body.classList.contains('touch');
+  const hintText = () => (isTouch()
+    ? 'Drag to move · drag any edge or corner to resize · tap <b>Done</b> when finished'
+    : 'Drag to move · drag any edge or corner to resize · hold <b>Shift</b> for finer steps · <b>E</b> or <b>Esc</b> when done');
 
   const overlap = (a, b) => a.col < b.col + b.colSpan && b.col < a.col + a.colSpan
     && a.row < b.row + b.rowSpan && b.row < a.row + a.rowSpan;
@@ -294,6 +300,7 @@ window.LayoutEditor = (() => {
     editing = on;
     document.body.classList.toggle('editing', on);
     toggleBtn.querySelector('span').textContent = on ? 'Done' : 'Arrange';
+    if (on) hint.innerHTML = hintText();
     hint.classList.toggle('show', on);
   }
 
@@ -356,7 +363,6 @@ window.LayoutEditor = (() => {
 
     hint = document.createElement('div');
     hint.className = 'lx-hint';
-    hint.innerHTML = 'Drag to move · drag any edge or corner to resize · hold <b>Shift</b> for finer steps · <b>E</b> or <b>Esc</b> when done';
     document.body.appendChild(hint);
 
     toggleBtn.onclick = () => setEditing(!editing);
@@ -366,12 +372,29 @@ window.LayoutEditor = (() => {
       else if (e.key === 'Escape' && editing) setEditing(false);
     });
 
-    // The dock buttons only appear while the mouse is moving, so the TV stays clean.
+    // The dock buttons only appear while the mouse is moving (or after a tap), so the TV stays clean.
     let idle = null;
-    document.addEventListener('pointermove', () => {
+    const wake = (ms) => {
       document.body.classList.add('mouse-active');
       clearTimeout(idle);
-      idle = setTimeout(() => document.body.classList.remove('mouse-active'), 2500);
+      idle = setTimeout(() => document.body.classList.remove('mouse-active'), ms);
+    };
+    document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') wake(2500); });
+    document.addEventListener('pointerdown', (e) => wake(e.pointerType === 'mouse' ? 2500 : 8000));
+
+    // Touch: press and hold a widget for a moment to start arranging (like a phone home screen).
+    let hold = null;
+    const cancelHold = () => { clearTimeout(hold); hold = null; };
+    grid.addEventListener('pointerdown', (e) => {
+      if (editing || e.pointerType === 'mouse' || e.target.closest('button, input, select, a, [role=button], .can-toggle')) return;
+      const x0 = e.clientX, y0 = e.clientY;
+      cancelHold();
+      hold = setTimeout(() => { hold = null; setEditing(true); if (navigator.vibrate) navigator.vibrate(15); }, 700);
+      const move = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 12) cancelHold(); };
+      const up = () => { cancelHold(); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     });
   }
 

@@ -36,6 +36,18 @@ Open Settings (press **S**) and pick your TV under **Screen**. The dashboard mov
 
 To start it when the PC boots, press Win+R, type `shell:startup`, and put a shortcut to `start-dashboard.bat` in that folder.
 
+## Touch screens
+
+The dashboard works on a touch screen, such as a Surface mounted on a wall. Turn on **Settings › Display › Touch screen mode** (Auto turns it on by itself when the screen supports touch). In touch screen mode:
+
+- The **Settings** and **Arrange** buttons stay on screen, so no keyboard is needed.
+- **Press and hold** any widget for a moment to start arranging. Drag to move, drag an edge or corner to resize, and tap **Done** when finished.
+- Buttons, switches and resize handles are bigger, and Home Assistant, Spotify and radio controls are sized for fingers.
+- Tapping a scrolling list (Markets, Crypto, Sports, Home, Server) holds it still for 10 seconds.
+- Pinch-zoom and long-press menus are turned off, so stray touches don't mess up the screen.
+
+**Settings › Display** also has a **Full screen** switch and an **Exit** button, in place of F11 and Ctrl+Q.
+
 ## Updates
 
 The portable `.exe` updates itself. When it starts, and every 6 hours while it runs, it checks the releases repo on GitHub for a newer version. When it starts, it downloads the new `.exe` next to itself, swaps the files and restarts (a small "Updating" note shows in the corner). If an update turns up while it's running, it downloads in the background and installs between 3 and 5 AM so the TV isn't interrupted. **Settings › Updates** shows the version, has **Check now** / **Update now**, and a switch to turn automatic updates off.

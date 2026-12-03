@@ -364,6 +364,8 @@ window.Settings = (() => {
     panel.querySelector('[data-k="scale"]').value = scalePct;
     panel.querySelector('.st-scale-val').textContent = `${scalePct}%`;
     panel.querySelector('[data-k="animatedBackground"]').checked = disp.animatedBackground !== false;
+    const touch = disp.touchMode === true ? 'on' : disp.touchMode === false ? 'off' : 'auto';
+    panel.querySelectorAll('[data-touch]').forEach((b) => b.classList.toggle('on', b.dataset.touch === touch));
   }
 
   function toHex(c) {
@@ -377,6 +379,7 @@ window.Settings = (() => {
     open = on;
     if (on && window.LayoutEditor.isEditing()) window.LayoutEditor.setEditing(false);
     document.body.classList.toggle('settings-open', on);
+    if (on) window.dashboard.isFullscreen().then((f) => { const x = panel.querySelector('.st-full'); if (x) x.checked = f; });
     if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); renderCal(); renderPT(); renderUpdates(); }
   }
 
@@ -419,6 +422,10 @@ window.Settings = (() => {
           <div class="st-row"><span class="st-name">Snap to</span>
             <span class="st-seg">${[[1, 'Whole'], [2, '½'], [4, '¼'], [8, '⅛']].map(([n, l]) => `<button data-snap="${n}">${l}</button>`).join('')}</span></div>
           <label class="st-row"><span class="st-name">Moving background</span><input type="checkbox" class="st-switch" data-k="animatedBackground"></label>
+          <div class="st-row"><span class="st-name">Touch screen mode</span>
+            <span class="st-seg">${[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']].map(([k, l]) => `<button data-touch="${k}">${l}</button>`).join('')}</span></div>
+          <label class="st-row"><span class="st-name">Full screen</span><input type="checkbox" class="st-switch st-full"></label>
+          <div class="st-row"><span class="st-name">Close the dashboard</span><button class="st-quit ghost">Exit</button></div>
         </section>
       </div>
       <footer>
@@ -435,6 +442,7 @@ window.Settings = (() => {
       const t = e.target;
       if (t.dataset.widget != null) toggleWidget(Number(t.dataset.widget), t.checked);
       else if (t.dataset.add) addWidget(t.dataset.add);
+      else if (t.classList.contains('st-full')) window.dashboard.setFullscreen(t.checked);
       else if (t.classList.contains('st-upd-auto')) window.dashboard.setAutoUpdate(t.checked).then((u) => renderUpdates(u));
       else if (t.dataset.k === 'animatedBackground') updateDisplay({ animatedBackground: t.checked ? null : false });
     });
@@ -484,6 +492,19 @@ window.Settings = (() => {
         const token = panel.querySelector('.st-ha-token').value.trim();
         e.target.closest('.st-ha-save').textContent = 'Checking…';
         haAction(() => window.dashboard.haSave(url, token), 'Home Assistant connected');
+        return;
+      }
+      const touchBtn = e.target.closest('[data-touch]');
+      if (touchBtn) {
+        const v = touchBtn.dataset.touch;
+        updateDisplay({ touchMode: v === 'on' ? true : v === 'off' ? false : null });
+        window.LayoutEditor.toast(v === 'on' ? 'Touch screen mode on' : v === 'off' ? 'Touch screen mode off' : 'Touch screen mode: automatic');
+        return;
+      }
+      if (e.target.closest('.st-quit')) {
+        const b = e.target.closest('.st-quit');
+        if (b.dataset.sure) window.dashboard.quit();
+        else { b.dataset.sure = '1'; b.textContent = 'Tap again to exit'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Exit'; }, 4000); }
         return;
       }
       if (e.target.closest('.st-upd-check')) { window.dashboard.checkForUpdates().then((u) => renderUpdates(u)); return; }

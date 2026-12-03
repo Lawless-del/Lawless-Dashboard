@@ -100,6 +100,9 @@ function createWindow() {
     },
   });
   win.setMenuBarVisibility(false);
+  // Touch screens: no pinch-zoom of the whole dashboard and no long-press menus.
+  win.webContents.on('did-finish-load', () => win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}));
+  win.webContents.on('context-menu', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 
   // Keyboard controls: F11 fullscreen, F5 / Ctrl+R reload, Ctrl+Q quit. (E and Esc are handled by the layout editor.)
@@ -213,6 +216,15 @@ ipcMain.handle('portainer:status', () => portainer.status());
 ipcMain.handle('portainer:save', (_e, url, token, env) => portainer.save(url, token, env));
 ipcMain.handle('portainer:clear', () => portainer.clear());
 ipcMain.handle('network:speedtest', () => network.runSpeedTest());
+
+// Window controls for touch screens (no keyboard for F11 or Ctrl+Q)
+ipcMain.handle('window:fullscreen', (_e, on) => {
+  if (!win || win.isDestroyed()) return false;
+  win.setFullScreen(typeof on === 'boolean' ? on : !win.isFullScreen());
+  return win.isFullScreen();
+});
+ipcMain.handle('window:isFullscreen', () => !!win && !win.isDestroyed() && win.isFullScreen());
+ipcMain.handle('app:quit', () => app.quit());
 
 // Updates (see updater.js)
 ipcMain.handle('update:status', () => updater.status());

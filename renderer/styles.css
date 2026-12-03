@@ -74,7 +74,7 @@ body.static-bg .bg i { animation: none; }
 button { font: inherit; font-size: 1.05rem; padding: .55rem 1.3rem; border-radius: 2rem; border: 0; cursor: pointer;
   background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #0b1020; font-weight: 600;
   transition: transform .15s, filter .15s; }
-button:hover { filter: brightness(1.1); }
+@media (hover: hover) { button:hover { filter: brightness(1.1); } }
 button:active { transform: scale(.96); }
 code { background: var(--faint); padding: .1em .4em; border-radius: .3em; }
 
@@ -162,7 +162,7 @@ code { background: var(--faint); padding: .1em .4em; border-radius: .3em; }
   mask-image: linear-gradient(180deg, #000 85%, transparent); }
 .worldradio .wr-row { display: grid; grid-template-columns: 2rem 1fr auto; gap: .6rem; align-items: center; padding: .45rem .6rem;
   border-radius: .7rem; cursor: pointer; font-size: 1.05rem; transition: background .15s; }
-.worldradio .wr-row:hover { background: var(--faint); }
+@media (hover: hover) { .worldradio .wr-row:hover { background: var(--faint); } }
 .worldradio .wr-row.on { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
 .worldradio .wr-sname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .worldradio .wr-tags { color: var(--muted); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14rem; }
@@ -205,7 +205,7 @@ body.editing .lx-guides { opacity: 1; }
 body.editing .widget { cursor: grab; touch-action: none; user-select: none;
   outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: -2px; }
 body.editing .widget > :not(.lx-h) { pointer-events: none; }
-body.editing .widget:hover { outline-color: var(--accent); }
+@media (hover: hover) { body.editing .widget:hover { outline-color: var(--accent); } }
 
 .widget.lx-dragging { cursor: grabbing; z-index: 30; transition: none;
   box-shadow: 0 40px 80px -20px rgba(0,0,0,.75), 0 0 0 2px var(--accent); }
@@ -225,7 +225,8 @@ body.editing .lx-h { display: block; }
 .lx-e::after, .lx-w::after { top: 40%; bottom: 40%; width: 4px; left: calc(50% - 2px); }
 .lx-ne::after, .lx-nw::after, .lx-se::after, .lx-sw::after { width: 10px; height: 10px; top: calc(50% - 5px); left: calc(50% - 5px); border-radius: 3px; }
 body.editing .widget .lx-h::after { opacity: .45; }
-body.editing .widget .lx-h:hover::after, .widget.lx-resizing .lx-h::after { opacity: 1; }
+@media (hover: hover) { body.editing .widget .lx-h:hover::after { opacity: 1; } }
+.widget.lx-resizing .lx-h::after { opacity: 1; }
 body[data-resize] { cursor: grabbing; }
 
 .lx-ghost { z-index: 35; border-radius: var(--radius); pointer-events: none; display: grid; place-items: center;
@@ -272,7 +273,7 @@ body.settings-open .settings { transform: none; }
 .settings section { margin-bottom: 1.6rem; }
 .settings .st-row { display: flex; align-items: center; gap: .8rem; padding: .55rem .2rem; font-size: 1.05rem; cursor: pointer; }
 .settings .st-widgets .st-row { padding: .6rem .8rem; border-radius: .9rem; transition: background .15s; }
-.settings .st-widgets .st-row:hover { background: var(--faint); }
+@media (hover: hover) { .settings .st-widgets .st-row:hover { background: var(--faint); } }
 .settings .st-ico .ico, .settings .st-ico svg { width: 1.3rem; height: 1.3rem; color: var(--accent); display: block; }
 .settings .st-name { flex: 1; }
 
@@ -391,7 +392,7 @@ body.settings-open .settings { transform: none; }
 .settings .st-loc-hit { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left;
   background: var(--faint); color: var(--text); border: 1px solid var(--card-border); border-radius: .8rem; padding: .5rem .8rem; font-weight: 400; }
 .settings .st-loc-hit span { font-size: .8rem; color: var(--muted); }
-.settings .st-loc-hit:hover { border-color: var(--accent); }
+@media (hover: hover) { .settings .st-loc-hit:hover { border-color: var(--accent); } }
 .settings .st-displays { display: flex; flex-direction: column; gap: .45rem; }
 .settings .st-display { display: flex; align-items: center; gap: .8rem; text-align: left; background: var(--faint); color: var(--text);
   border: 1px solid var(--card-border); border-radius: 1rem; padding: .6rem .8rem; font-weight: 400; }
@@ -729,3 +730,43 @@ body.theme-light .settings .wo-add input[type=date] { color-scheme: light; }
   border-radius: 2rem; background: var(--card); border: 1px solid var(--card-border); backdrop-filter: blur(16px); font-size: .9rem; font-weight: 600; }
 .upd-pill[hidden] { display: none; }
 .upd-pill .spinner { width: 1rem; height: 1rem; border-width: 2px; margin: 0; }
+
+/* ---- Touch screens (body.touch is set when the screen supports touch) ---- */
+body.touch { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+body.touch input, body.touch textarea { -webkit-user-select: text; user-select: text; }
+body.touch button:active { transform: scale(.94); }
+/* In touch screen mode the Settings and Arrange buttons stay on screen (softly) so they can always be tapped. */
+body.touch #dock { opacity: .55; transform: none; pointer-events: auto; }
+body.touch.mouse-active #dock, body.touch.editing #dock, body.touch.settings-open #dock { opacity: 1; }
+body.touch .dock-btn { padding: .9rem 1.4rem; font-size: 1.15rem; }
+body.touch #settings-toggle { padding: .9rem; }
+body.touch .dock-btn svg { width: 1.5rem; height: 1.5rem; }
+/* Bigger grab areas for resizing with a finger; the visible bar stays the same. */
+body.touch .lx-n, body.touch .lx-s { height: 2.2rem; left: 2.6rem; right: 2.6rem; }
+body.touch .lx-e, body.touch .lx-w { width: 2.2rem; top: 2.6rem; bottom: 2.6rem; }
+body.touch .lx-ne, body.touch .lx-nw, body.touch .lx-se, body.touch .lx-sw { width: 3rem; height: 3rem; }
+body.touch .lx-n::after, body.touch .lx-s::after { height: 6px; top: calc(50% - 3px); }
+body.touch .lx-e::after, body.touch .lx-w::after { width: 6px; left: calc(50% - 3px); }
+body.touch .lx-ne::after, body.touch .lx-nw::after, body.touch .lx-se::after, body.touch .lx-sw::after { width: 16px; height: 16px; top: calc(50% - 8px); left: calc(50% - 8px); }
+/* Settings: comfortable finger-sized controls */
+body.touch .settings .st-row { min-height: 3rem; }
+body.touch .settings .st-switch { transform: scale(1.25); transform-origin: right center; margin-right: .3rem; }
+body.touch .settings .st-close { width: 3rem; height: 3rem; }
+body.touch .settings .st-seg button { padding: .55rem 1rem; }
+body.touch .settings .st-step button { width: 2.8rem; height: 2.8rem; }
+body.touch .settings .st-opt-btn, body.touch .settings .ghost { padding: .55rem 1rem !important; font-size: .9rem !important; }
+body.touch .settings .wo-chip button { width: 2rem; height: 2rem; font-size: .85rem; }
+body.touch .settings input:not([type=checkbox]):not([type=range]):not([type=color]), body.touch .settings select { min-height: 2.9rem; font-size: 1.05rem; }
+body.touch .settings .st-range { height: 2.2rem; }
+body.touch .settings .st-loc-hit { padding: .8rem 1rem; }
+/* Widgets */
+body.touch .homeassistant .ha-target button { width: 2.8rem; height: 2.8rem; font-size: 1.4rem; }
+body.touch .homeassistant .ha-tile { min-height: 4.2rem; }
+body.touch .spotify .spf-ctl button { width: 3.2rem; height: 3.2rem; }
+body.touch .spotify .spf-ctl button.main { width: 3.8rem; height: 3.8rem; }
+body.touch .network .nw-run { padding: .6rem 1.1rem; font-size: .95rem; }
+body.touch .worldradio .wr-row { min-height: 3rem; }
+body.touch .lofi .controls button, body.touch .worldradio .wr-now button { width: 3.4rem; height: 3.4rem; font-size: 1.2rem; }
+body.touch .worldradio select, body.touch .worldradio input, body.touch .worldradio .wr-go { min-height: 2.9rem; }
+body.touch .settings footer button { padding: .9rem 1rem; }
+.settings .st-quit { font-size: .85rem; padding: .3rem .9rem; background: var(--faint); color: var(--text); }

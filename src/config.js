@@ -57,7 +57,7 @@ function watch(onChange) {
 // Saves changes made on screen (layout editor, settings menu) back into config.json,
 // keeping everything else in the file (keys, comments, secrets) as it was.
 // patch: { display: {...}, grid: { columns, rows }, widgets: [{ index, position?, enabled? }], add: { type, options, position } }
-const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground', 'monitor', 'monitorId'];
+const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground', 'monitor', 'monitorId', 'touchMode'];
 const LOCATION_WIDGETS = ['weather', 'flights', 'sky', 'radar', 'gas'];
 
 function savePatch(patch) {

@@ -21,6 +21,9 @@
     }
     document.body.classList.toggle('theme-light', t.theme === 'light');
     document.body.classList.toggle('static-bg', disp.animatedBackground === false);
+    // Touch screen mode: on, off, or auto (on when the screen supports touch).
+    const hasTouch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+    document.body.classList.toggle('touch', disp.touchMode === true || (disp.touchMode !== false && hasTouch));
   }
   function stripUndefined(o) { return Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== '')); }
   cfg.display = cfg.display || {};

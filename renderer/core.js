@@ -89,6 +89,12 @@ window.Dashboard = {
     const view = body.querySelector('.as-view');
     view.addEventListener('mouseenter', () => { s.paused = true; });
     view.addEventListener('mouseleave', () => { s.paused = false; });
+    view.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      s.paused = true; // a tap holds the list still for a moment so it can be read or tapped
+      clearTimeout(s.resume);
+      s.resume = setTimeout(() => { s.paused = false; }, 10000);
+    });
     fit(s);
 
     function fit(s) {
