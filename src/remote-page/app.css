@@ -60,3 +60,7 @@ form { display: flex; gap: .6rem; margin-top: .6rem; }
 .list-foot { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; }
 button.small { min-height: 2.3rem; padding: .35rem .8rem; font-size: .85rem; }
 #list-msg:empty { display: none; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; padding: .25rem; border-radius: 1rem; background: #0b1220; }
+.seg button { min-height: 2.5rem; padding: .4rem .3rem; background: none; color: var(--muted); font-weight: 500; font-size: .9rem; }
+.seg button.on { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #06121a; font-weight: 600; }
+.small-text { font-size: .85rem; margin: .6rem 0; }

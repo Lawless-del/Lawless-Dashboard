@@ -15,9 +15,14 @@
   function applyDisplay(disp) {
     const root = document.documentElement.style;
     const preset = THEMES.presets[disp.preset] || null;
-    const t = { ...(preset || {}), ...stripUndefined({ accent: disp.accent, accent2: disp.accent2, background: disp.background, theme: disp.theme }) };
+    let t = { ...(preset || {}), ...stripUndefined({ accent: disp.accent, accent2: disp.accent2, background: disp.background, theme: disp.theme }) };
+    // A theme pack (holiday, season or live weather) covers the theme while it's on.
+    const pack = window.Packs.resolve(disp, () => applyDisplay(cfg.display));
+    if (pack) t = { accent: pack.accent, accent2: pack.accent2, accent3: pack.accent3, background: pack.background, theme: 'dark' };
+    window.Packs.setEffect(pack ? pack.effects : [], t);
+    document.body.dataset.themePack = pack ? pack.key : '';
     root.setProperty('--scale', disp.scale || 1);
-    for (const [k, v] of [['--accent', t.accent], ['--accent-2', t.accent2], ['--bg', t.background]]) {
+    for (const [k, v] of [['--accent', t.accent], ['--accent-2', t.accent2], ['--accent-3', t.accent3], ['--bg', t.background]]) {
       if (v) root.setProperty(k, v); else root.removeProperty(k);
     }
     document.body.classList.toggle('theme-light', t.theme === 'light');
@@ -30,6 +35,8 @@
   function stripUndefined(o) { return Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== '')); }
   cfg.display = cfg.display || {};
   applyDisplay(cfg.display);
+  // Packs change with the date, and the live theme with the time of day and the weather.
+  setInterval(() => applyDisplay(cfg.display), 60 * 1000);
 
   // Load every script in renderer/widgets
   const files = await window.dashboard.listWidgets();

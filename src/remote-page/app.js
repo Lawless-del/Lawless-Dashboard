@@ -97,6 +97,13 @@
       className: `theme${t.key === s.theme ? ' on' : ''}`,
       onclick: () => act({ kind: 'theme', preset: t.key }),
     }, [el('i', { style: { background: `linear-gradient(135deg, ${t.accent}, ${t.accent2})`, boxShadow: `inset 0 0 0 .5rem ${t.background}` } }), el('span', { text: t.name })])));
+    document.querySelectorAll('#pack-mode [data-pack]').forEach((b) => b.classList.toggle('on', b.dataset.pack === s.pack));
+    $('#pack-now').textContent = s.pack === 'off' ? 'Off: your theme is used all year.' : s.packNow ? `Now showing: ${s.packNow}` : 'No pack for today.';
+    $('#packs').replaceChildren(...s.packs.map((t) => el('button', {
+      className: `theme${t.key === s.pack ? ' on' : ''}`,
+      title: t.dates,
+      onclick: () => act({ kind: 'pack', value: s.pack === t.key ? 'auto' : t.key }),
+    }, [el('i', { style: { background: `linear-gradient(135deg, ${t.accent}, ${t.accent2})`, boxShadow: `inset 0 0 0 .5rem ${t.background}` } }), el('span', { text: t.name })])));
     $('#widgets').replaceChildren(...s.widgets.map((w) => {
       const sw = el('input', { type: 'checkbox', className: 'switch', checked: w.on, onchange: (e) => act({ kind: 'widget', index: w.index, on: e.target.checked }) });
       return el('label', { className: 'row' }, [el('span', { text: w.name }), sw]);
@@ -216,6 +223,7 @@
   });
 
   $('#pair-form').addEventListener('submit', (e) => { e.preventDefault(); pair($('#pin').value); });
+  document.querySelectorAll('#pack-mode [data-pack]').forEach((b) => b.addEventListener('click', () => act({ kind: 'pack', value: b.dataset.pack })));
   $('#night').addEventListener('change', (e) => act({ kind: 'night', enabled: e.target.checked }));
   document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => act({ kind: b.dataset.act })));
   document.querySelectorAll('[data-scale]').forEach((b) => b.addEventListener('click', () => {

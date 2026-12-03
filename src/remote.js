@@ -152,6 +152,7 @@ async function pair(req, res) {
 const ACTIONS = {
   widget: (b) => (Number.isInteger(b.index) && b.index >= 0 && typeof b.on === 'boolean' ? { kind: 'widget', index: b.index, on: b.on } : null),
   theme: (b) => (typeof b.preset === 'string' && /^[a-z0-9_-]{1,32}$/i.test(b.preset) ? { kind: 'theme', preset: b.preset } : null),
+  pack: (b) => (typeof b.value === 'string' && /^[a-z0-9_-]{1,24}$/i.test(b.value) ? { kind: 'pack', value: b.value } : null),
   scale: (b) => (Number.isFinite(b.value) && b.value >= 0.7 && b.value <= 1.7 ? { kind: 'scale', value: Math.round(b.value * 20) / 20 } : null),
   night: (b) => (typeof b.enabled === 'boolean' ? { kind: 'night', enabled: b.enabled } : null),
   nightNow: () => ({ kind: 'nightNow' }),

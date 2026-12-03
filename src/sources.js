@@ -81,6 +81,13 @@ async function resolvePlace(opts) {
     : geocode(opts.location || 'New York');
 }
 
+// Open-Meteo gives times like "2026-12-03T07:05" in the place's own time zone.
+function localTime(str, offsetSec) {
+  if (!str) return null;
+  const t = Date.parse(`${str}:00Z`);
+  return Number.isNaN(t) ? null : t - (offsetSec || 0) * 1000;
+}
+
 async function weather(opts) {
   const place = await resolvePlace(opts);
   const imperial = (opts.units || 'imperial') === 'imperial';
@@ -88,7 +95,7 @@ async function weather(opts) {
     latitude: place.lat,
     longitude: place.lon,
     current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
     temperature_unit: imperial ? 'fahrenheit' : 'celsius',
     wind_speed_unit: imperial ? 'mph' : 'kmh',
     timezone: 'auto',
@@ -107,6 +114,9 @@ async function weather(opts) {
       wind: c.wind_speed_10m,
       code: c.weather_code,
       isDay: !!c.is_day,
+      // Today's sunrise and sunset as times (ms), for the live weather theme.
+      sunrise: localTime(d.sunrise?.[0], json.utc_offset_seconds),
+      sunset: localTime(d.sunset?.[0], json.utc_offset_seconds),
     },
     daily: d.time.map((date, i) => ({
       date,

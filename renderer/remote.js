@@ -14,6 +14,9 @@ window.Remote = (() => {
       themes: Object.entries(presets).map(([key, t]) => ({ key, name: t.name, accent: t.accent, accent2: t.accent2, background: t.background })),
       theme: custom ? null : (d.preset || 'midnight'),
       scale: d.scale || 1,
+      packs: Object.entries(window.Packs.list).map(([key, t]) => ({ key, name: t.name, accent: t.accent, accent2: t.accent2, background: t.background, dates: t.dates })),
+      pack: d.pack || 'auto',
+      packNow: window.Packs.resolve(d)?.name || null,
       night: { enabled: false, start: '22:00', end: '06:00', ...(d.night || {}), on: window.Night.isOn() },
     };
   }
@@ -27,8 +30,12 @@ window.Remote = (() => {
     } else if (a.kind === 'theme') {
       const p = window.Themes.presets[a.preset];
       if (!p) return;
-      S().updateDisplay({ preset: a.preset, accent: null, accent2: null, background: null, theme: p.theme || null });
+      S().pickPreset(a.preset);
       toast(`Theme: ${p.name}`);
+    } else if (a.kind === 'pack') {
+      if (!['auto', 'live', 'off'].includes(a.value) && !window.Packs.list[a.value]) return;
+      S().setPack(a.value);
+      toast(a.value === 'live' ? 'Live weather theme on' : a.value === 'off' ? 'Theme packs off' : a.value === 'auto' ? 'Theme packs by date' : `${window.Packs.list[a.value].name} theme pack`);
     } else if (a.kind === 'scale') {
       S().updateDisplay({ scale: a.value });
     } else if (a.kind === 'night') {

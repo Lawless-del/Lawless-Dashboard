@@ -48,6 +48,19 @@ The dashboard works on a touch screen, such as a Surface mounted on a wall. Turn
 
 **Settings › Display** also has a **Full screen** switch and an **Exit** button, in place of F11 and Ctrl+Q.
 
+## Theme packs and live weather
+
+Under **Settings › Theme › Theme packs**:
+
+- **By date** (the default) switches to a holiday or seasonal look on its own, with a light animated effect over the screen:
+  New Year's (fireworks), Valentine's (hearts), St. Patrick's (clovers), Spring (petals), Summer (fireflies), Fourth of July (fireworks), Fall (leaves), Halloween (bats), Thanksgiving week (leaves), Christmas (snow) and Winter (snow). Your own theme comes back between them.
+- **Live weather** follows the weather where you are (your location in Settings) and the time of day. The colors change for dawn, day, dusk and night, and the screen shows rain, drizzle, lightning, snow, fog, clouds, sunshine or stars to match. It checks the weather every 10 minutes.
+- **Off** keeps your theme all year.
+- Tap a pack to keep it on whatever the date. Tap it again to go back to By date.
+- Picking one of the regular themes turns packs off, so the theme you picked shows.
+- The effects never block taps. They pause in night mode, and when **Moving background** is off.
+- The phone remote can switch packs too.
+
 ## Night mode
 
 Turn on **Settings › Display › Night mode** and pick the hours (10 PM to 6 AM by default). During those hours the dashboard fades to a big, dimmed clock on black, so a TV or wall screen doesn't light up the room. **Brightness** sets how bright the clock is.
@@ -322,6 +335,7 @@ renderer/night.js    Night mode (dimmed clock on a schedule)
 renderer/remote.js   What the phone remote can see and do
 renderer/widget-options.js  Per-widget options in Settings
 renderer/themes.js   Color themes
+renderer/packs.js    Theme packs (holidays, seasons, live weather) and their effects
 config.example.json  Template for config.json
 ```
 

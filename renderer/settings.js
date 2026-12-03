@@ -404,6 +404,7 @@ window.Settings = (() => {
         <span class="sw"></span><span class="nm">${D.esc(t.name)}</span>
       </button>`).join('');
 
+    renderPacks(disp);
     panel.querySelector('[data-k="accent"]').value = toHex(curAccent);
     panel.querySelector('[data-k="accent2"]').value = toHex(curAccent2);
     panel.querySelector('.st-custom').classList.toggle('on', custom);
@@ -419,6 +420,39 @@ window.Settings = (() => {
     panel.querySelector('.st-night-end').value = night.end;
     panel.querySelector('.st-night-dim').value = Math.round(night.dim * 100);
     panel.querySelector('.st-night-val').textContent = `${Math.round(night.dim * 100)}%`;
+  }
+
+  // Theme packs: By date (holidays and seasons), Live weather (conditions + time of day), Off, or one kept on.
+  function renderPacks(disp) {
+    const P = window.Packs;
+    const mode = disp.pack || 'auto';
+    panel.querySelectorAll('[data-packmode]').forEach((b) => b.classList.toggle('on', b.dataset.packmode === mode));
+    const look = P.resolve(disp);
+    let now;
+    if (mode === 'live') {
+      const info = P.liveInfo();
+      now = info.error ? `Live weather: ${info.error}. Showing the time of day only.`
+        : `Now: ${look.name}${info.place ? ` in ${info.place}` : ''}. Changes with the weather and the time of day, with rain, lightning, snow, fog and clouds.`;
+    } else if (mode === 'off') now = 'Off. Your theme above is used all year.';
+    else if (look) now = `Now: ${look.name} (${look.dates}). ${mode === 'auto' ? 'Switches by date; your theme comes back between holidays and seasons.' : 'Kept on. Tap it again to go back to By date.'}`;
+    else now = 'No pack for today, so your theme above is used.';
+    panel.querySelector('.st-pack-now').textContent = now;
+    panel.querySelector('.st-packs').innerHTML = Object.entries(P.list).map(([key, t]) => `
+      <button class="st-theme${mode === key || (mode === 'auto' && look?.key === key) ? ' on' : ''}" data-pack="${key}" title="${D.esc(`${t.name} · ${t.dates}`)}"
+        style="--sw-a:${t.accent};--sw-b:${t.accent2};--sw-bg:${t.background}">
+        <span class="sw"></span><span class="nm">${D.esc(t.name)}</span>
+      </button>`).join('');
+  }
+  function setPack(value) {
+    updateDisplay({ pack: value === 'auto' ? null : value });
+  }
+  // Picking a regular theme while a pack is showing turns packs off, so the theme you picked actually shows.
+  function pickPreset(key) {
+    const p = window.Themes.presets[key];
+    if (!p) return;
+    const packOn = !!window.Packs.resolve(window.App.cfg.display);
+    updateDisplay({ preset: key, accent: null, accent2: null, background: null, theme: p.theme || null, ...(packOn ? { pack: 'off' } : {}) });
+    if (packOn) window.LayoutEditor.toast(`${p.name} theme. Theme packs are off; turn them back on under Theme packs.`);
   }
 
   function fmtTime(hhmm) {
@@ -479,6 +513,10 @@ window.Settings = (() => {
             <label>Second accent <input type="color" data-k="accent2"></label>
             <button class="st-reset" title="Go back to the theme's own colors">Reset</button>
           </div>
+          <div class="st-row st-pack-row"><span class="st-name">Theme packs</span>
+            <span class="st-seg">${[['auto', 'By date'], ['live', 'Live weather'], ['off', 'Off']].map(([k, l]) => `<button data-packmode="${k}">${l}</button>`).join('')}</span></div>
+          <div class="st-note st-pack-now"></div>
+          <div class="st-themes st-packs"></div>
         </section>
         <section><h4>Display</h4>
           <label class="st-row"><span class="st-name">Text size</span><span class="st-scale-val muted"></span></label>
@@ -555,6 +593,14 @@ window.Settings = (() => {
     });
     panel.addEventListener('click', (e) => {
       const preset = e.target.closest('[data-preset]');
+      const packMode = e.target.closest('[data-packmode]');
+      const packBtn = e.target.closest('[data-pack]');
+      if (packMode) { setPack(packMode.dataset.packmode); return; }
+      if (packBtn) {
+        const k = packBtn.dataset.pack;
+        setPack(window.App.cfg.display.pack === k ? 'auto' : k);
+        return;
+      }
       const gridBtn = e.target.closest('[data-grid]');
       const snapBtn = e.target.closest('[data-snap]');
       const hit = e.target.closest('.st-loc-hit:not(.wo-hit)');
@@ -652,8 +698,7 @@ window.Settings = (() => {
         const [dc, dr] = gridBtn.dataset.grid.split(',').map(Number);
         setGrid(dc, dr);
       } else if (preset) {
-        const p = window.Themes.presets[preset.dataset.preset];
-        updateDisplay({ preset: preset.dataset.preset, accent: null, accent2: null, background: null, theme: p.theme || null });
+        pickPreset(preset.dataset.preset);
       } else if (e.target.closest('.st-reset')) {
         updateDisplay({ accent: null, accent2: null });
       } else if (e.target.closest('.st-close')) setOpen(false);
@@ -698,5 +743,5 @@ window.Settings = (() => {
     });
   }
 
-  return { init, isOpen: () => open, open: () => setOpen(true), toggleWidget, updateDisplay, updateNight, widgetName };
+  return { init, isOpen: () => open, open: () => setOpen(true), toggleWidget, updateDisplay, updateNight, widgetName, pickPreset, setPack };
 })();

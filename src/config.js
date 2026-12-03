@@ -57,7 +57,7 @@ function watch(onChange) {
 // Saves changes made on screen (layout editor, settings menu) back into config.json,
 // keeping everything else in the file (keys, comments, secrets) as it was.
 // patch: { display: {...}, grid: { columns, rows }, widgets: [{ index, position?, enabled? }], add: { type, options, position } }
-const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground', 'monitor', 'monitorId', 'touchMode', 'night'];
+const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground', 'monitor', 'monitorId', 'touchMode', 'night', 'pack'];
 const LOCATION_WIDGETS = ['weather', 'flights', 'sky', 'radar', 'gas'];
 
 // Night mode schedule: { enabled, start: "HH:MM", end: "HH:MM", dim: 0.15-1 }
@@ -82,6 +82,7 @@ function savePatch(patch) {
       if (!(k in patch.display)) continue;
       if (patch.display[k] == null) delete raw.display[k];
       else if (k === 'night') raw.display.night = cleanNight(patch.display.night);
+      else if (k === 'pack') { if (/^[a-z0-9_-]{1,24}$/i.test(String(patch.display.pack))) raw.display.pack = patch.display.pack; }
       else raw.display[k] = patch.display[k];
     }
   }
