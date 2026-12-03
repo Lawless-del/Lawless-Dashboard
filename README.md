@@ -1,12 +1,12 @@
 # Lawless Dashboard
 
-A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, stock market, a lofi radio player, a world radio browser, a flight radar, a space & sky panel, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
+A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes with a clock, weather, a weather radar, stock market, crypto, gas prices, sports scores, a photo frame, Spotify, a lofi radio player, a world radio browser, a flight radar, a space & sky panel, and a SolarWinds Service Desk ticket queue. Everything is set in one file, `config.json`, and the screen reloads itself when you save it.
 
 ![Dashboard preview](docs/preview.png)
 
 ## Download (no setup)
 
-Get `Lawless-Dashboard-1.0.0-portable.exe` from the [latest release](../../releases/latest) and run it. Nothing to install.
+Get `Lawless-Dashboard-<version>-portable.exe` from the [latest release](../../releases/latest) and run it. Nothing to install.
 Press **Ctrl+,** to open its `config.json`, edit, and save. The packaged app keeps that file in `%APPDATA%\lawless-dashboard\`.
 
 ## Quick start from source (Windows)
@@ -51,9 +51,10 @@ The new layout is saved to `config.json` right away. Press **E** or **Esc** when
 
 Press **S**, or move the mouse and click the gear icon.
 
-- **Location:** search for your city once, and Weather, Flight Radar and Space & Sky all use it. Switch between °F and °C here too.
+- **Location:** search for your city once, and Weather, Weather Radar, Gas Prices, Flight Radar and Space & Sky all use it. Switch between °F and °C here too.
 - **Screen:** choose which monitor the dashboard shows on.
-- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it.
+- **Widgets:** switch each widget on or off. A widget you turn on goes back to its old spot, or the first free space. Widgets marked **New** aren't in your `config.json` yet; switching one on adds it. Widgets with an **Options** button have their own settings: sports teams, crypto coins, the photo folder, the radar map area and the gas price state.
+- **Spotify:** paste your Spotify Client ID and press Connect. See [Spotify](#spotify) below.
 - **Theme:** pick one of 8 color themes (Midnight, Aurora, Sunset, Ocean, Ember, Grape, Graphite, Daylight), or choose your own accent colors.
 - **Display:** text size, grid columns and rows (add a row to make room for more widgets), snap step for arranging, and whether the background slowly moves.
 
@@ -137,6 +138,32 @@ Options: `showPicture` (true), `minElevation` (lowest pass to count, default 10�
 
 NASA's shared `DEMO_KEY` is used by default. If the picture stops loading, get a free key at [api.nasa.gov](https://api.nasa.gov) and put it in `secrets.nasa.apiKey`.
 
+### Sports
+Live scores, the last result, the next game, and the record and standing for each team you follow, from ESPN's public scoreboard (no key). Pick teams in **Settings › Widgets › Sports › Options**: choose a league (NFL, NBA, MLB, NHL, WNBA, MLS, Premier League, college football and basketball), then a team. A red dot shows games in progress. If there are more teams than fit, the list scrolls.
+
+### Weather radar
+An animated radar loop of the last two hours plus a short forecast, centered on your Settings location. Radar images come from [RainViewer](https://www.rainviewer.com) and the map from CARTO and OpenStreetMap, with no key. **Options** sets the map area: Local, Wide or Region.
+
+### Photo frame
+A slideshow of the pictures in a folder on the PC, with a slow pan and zoom and a soft crossfade. Pick the folder in **Settings › Widgets › Photo Frame › Options**, and set how long each photo stays up and whether to shuffle. Pictures in subfolders are included (the subfolder's name shows as a caption), and new pictures are picked up every 10 minutes. Portrait photos on a wide frame are shown whole over a blurred copy instead of being cropped. The dashboard can only read pictures inside the folder you choose.
+
+### Crypto
+Prices, 24-hour change and a two-day sparkline from [CoinGecko](https://www.coingecko.com), no key. Add or remove coins and change the currency under **Options**.
+
+### Gas prices
+Today's average price for regular, mid-grade, premium and diesel in your state, with the change since last week and last year, from AAA. The state comes from your Settings location; **Options** lets you pick another one. US only.
+
+### Spotify
+Shows what's playing on your Spotify account (on any device), with album art, a progress bar, and play/pause and skip buttons. Skip and pause need Spotify Premium.
+
+Set up once, all inside the app:
+1. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and create an app (any name).
+2. Add the Redirect URI `http://127.0.0.1:8888/callback` (Settings has a Copy button), tick **Web API**, and save.
+3. Copy the app's **Client ID**, open **Settings › Spotify** in the dashboard, paste it, and press **Save**.
+4. Press **Connect to Spotify**. Your browser opens to sign in. When it says connected, go back to the dashboard.
+
+No client secret is needed. The Client ID and sign-in token are saved in the `secrets` block of `config.json` on this PC and are never shown on screen.
+
 ### SolarWinds Service Desk ticket queue
 1. In Service Desk, open **Setup > Users**, pick the user the dashboard should act as (a read-only service account is best), and choose **Actions > Generate JSON Web Token**.
 2. Paste the token into `secrets.solarwinds.apiToken`.
@@ -183,10 +210,14 @@ src/config.js        Finds, loads and watches config.json
 src/sources.js       Data fetchers (weather, stocks, Service Desk, lofi now playing, world radio)
 src/flights.js       Flight radar data (OpenSky)
 src/space.js         Sun, moon, ISS passes and NASA picture of the day
+src/extras.js        Sports (ESPN), weather radar, crypto and gas prices
+src/photos.js        Photo frame folder listing and picture access
+src/spotify.js       Spotify sign-in and now playing
 src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets
 renderer/layout.js   Drag and resize editor
 renderer/settings.js Settings menu
+renderer/widget-options.js  Per-widget options in Settings
 renderer/themes.js   Color themes
 config.example.json  Template for config.json
 ```

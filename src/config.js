@@ -58,7 +58,7 @@ function watch(onChange) {
 // keeping everything else in the file (keys, comments, secrets) as it was.
 // patch: { display: {...}, grid: { columns, rows }, widgets: [{ index, position?, enabled? }], add: { type, options, position } }
 const ALLOWED_DISPLAY = ['theme', 'preset', 'accent', 'accent2', 'background', 'scale', 'animatedBackground', 'monitor', 'monitorId'];
-const LOCATION_WIDGETS = ['weather', 'flights', 'sky'];
+const LOCATION_WIDGETS = ['weather', 'flights', 'sky', 'radar', 'gas'];
 
 function savePatch(patch) {
   const p = resolvePath();
@@ -71,9 +71,17 @@ function savePatch(patch) {
       else raw.display[k] = patch.display[k];
     }
   }
-  for (const { index, position, enabled } of patch.widgets || []) {
+  for (const { index, position, enabled, options } of patch.widgets || []) {
     const w = raw.widgets?.[index];
     if (!w) continue;
+    // Widget options set in Settings (teams, coins, photo folder...). null removes an option.
+    if (options && typeof options === 'object') {
+      w.options = w.options || {};
+      for (const [k, v] of Object.entries(options)) {
+        if (!/^[a-z][a-z0-9_]*$/i.test(k)) continue;
+        if (v == null) delete w.options[k]; else w.options[k] = v;
+      }
+    }
     if (position) {
       // Whole cells, with fractions down to eighths (e.g. colSpan 2.5).
       const eighth = (v) => Math.round(Number(v) * 8) / 8;
@@ -124,4 +132,19 @@ function savePatch(patch) {
   return { added };
 }
 
-module.exports = { load, watch, savePatch, path: resolvePath };
+// Saves keys and sign-in tokens under secrets.<name> (main process only; the page can't call this).
+// null removes a value.
+function saveSecrets(name, values) {
+  const p = resolvePath();
+  const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
+  raw.secrets = raw.secrets || {};
+  const s = raw.secrets[name] = raw.secrets[name] || {};
+  for (const [k, v] of Object.entries(values)) {
+    if (v == null) delete s[k]; else s[k] = v;
+  }
+  ignoreChangesUntil = Date.now() + 1500;
+  fs.writeFileSync(p, `${JSON.stringify(raw, null, 2)}\n`);
+  cached = null;
+}
+
+module.exports = { load, watch, savePatch, saveSecrets, path: resolvePath };

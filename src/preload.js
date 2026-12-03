@@ -13,4 +13,11 @@ contextBridge.exposeInMainWorld('dashboard', {
   identifyDisplays: () => ipcRenderer.invoke('displays:identify'),
   moveToDisplay: (id) => ipcRenderer.invoke('displays:move', id),
   onDisplaysChanged: (cb) => ipcRenderer.on('displays:changed', cb),
+  sportsTeams: (league) => ipcRenderer.invoke('sports:teams', league),
+  searchCoins: (q) => ipcRenderer.invoke('crypto:search', q),
+  pickFolder: () => ipcRenderer.invoke('photos:pick'),
+  spotifyStatus: () => ipcRenderer.invoke('spotify:status'),
+  spotifySetClientId: (id) => ipcRenderer.invoke('spotify:setClientId', id),
+  spotifyConnect: () => ipcRenderer.invoke('spotify:connect'),
+  spotifyDisconnect: () => ipcRenderer.invoke('spotify:disconnect'),
 });

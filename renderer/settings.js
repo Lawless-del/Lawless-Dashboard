@@ -3,8 +3,10 @@
 window.Settings = (() => {
   const D = window.Dashboard;
   let panel, open = false, saveTimer = null, pendingDisplay = {};
+  let openOpts = null; // index of the widget whose options are showing
 
-  const NAMES = { clock: 'Clock', weather: 'Weather', stocks: 'Markets', lofi: 'Lofi Radio', worldradio: 'World Radio', solarwinds: 'Ticket Queue', flights: 'Flight Radar', sky: 'Space & Sky' };
+  const NAMES = { clock: 'Clock', weather: 'Weather', stocks: 'Markets', lofi: 'Lofi Radio', worldradio: 'World Radio', solarwinds: 'Ticket Queue', flights: 'Flight Radar', sky: 'Space & Sky',
+    sports: 'Sports', radar: 'Weather Radar', crypto: 'Crypto', gas: 'Gas Prices', photos: 'Photo Frame', spotify: 'Spotify' };
   const widgetName = (w) => w.title || w.options?.title || D.widgets[w.type]?.title || NAMES[w.type] || w.type;
 
   function saveDisplay(changes) {
@@ -68,9 +70,9 @@ window.Settings = (() => {
       render();
       return;
     }
-    // New location-based widgets use the weather widget's place, if there is one.
-    const weather = cfg.widgets.find((w) => w.type === 'weather')?.options || {};
-    const options = { ...(def.defaults || {}) };
+    // Without a location in Settings, new place-based widgets use the weather widget's place.
+    const weather = cfg.location ? {} : cfg.widgets.find((w) => w.type === 'weather')?.options || {};
+    const options = JSON.parse(JSON.stringify(def.defaults || {}));
     for (const k of ['location', 'latitude', 'longitude', 'units']) if (weather[k] != null && options[k] == null) options[k] = weather[k];
     try {
       const position = D.toCoarse(spot);
@@ -78,6 +80,7 @@ window.Settings = (() => {
       cfg.widgets[added] = { type, position, options };
       mountWidget(added, { animate: false });
       window.LayoutEditor.toast(`${NAMES[type] || def.title || type} added`);
+      if (window.WidgetOptions.has(type)) openOpts = added; // show its options right away
     } catch (e) {
       window.LayoutEditor.toast(`Couldn't add widget: ${e.message}`, true);
     }
@@ -168,6 +171,42 @@ window.Settings = (() => {
       </button>`).join('');
   }
 
+  // ---- Spotify sign-in (the Client ID and token stay in config.json on this PC) ----
+  async function renderSpotify(note) {
+    const box = panel.querySelector('.st-spotify');
+    let s;
+    try { s = await window.dashboard.spotifyStatus(); } catch (e) { box.innerHTML = `<div class="st-note bad">${D.esc(e.message)}</div>`; return; }
+    const msg = note ? `<div class="st-note ${note.bad ? 'bad' : ''}">${D.esc(note.text)}</div>` : '';
+    if (!s.clientId) {
+      box.innerHTML = `
+        <ol class="st-steps">
+          <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a> and create an app.</li>
+          <li>Add this Redirect URI: <span class="st-copy"><code>${D.esc(s.redirectUri)}</code><button class="st-copy-btn ghost" data-copy="${D.esc(s.redirectUri)}">Copy</button></span></li>
+          <li>Tick <b>Web API</b>, save, and paste the app's <b>Client ID</b> here.</li>
+        </ol>
+        <div class="st-loc-search"><input class="st-sp-id" placeholder="Client ID" spellcheck="false" autocomplete="off"><button class="st-sp-save">Save</button></div>${msg}`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="st-row"><span class="st-name">Client ID <span class="muted">${D.esc(s.clientId)}</span></span><button class="st-sp-clear ghost">Change</button></div>
+      ${s.connected
+    ? `<div class="st-row"><span class="st-name"><span class="st-ok">●</span> Connected${s.user ? ` as ${D.esc(s.user)}` : ''}</span><button class="st-sp-disc ghost">Disconnect</button></div>`
+    : '<button class="st-sp-connect">Connect to Spotify</button><div class="st-note">Your browser opens to sign in. Come back here when it says connected.</div>'}
+      ${msg}
+      <div class="st-note">Turn on the Spotify widget above to show what's playing. Skip and pause need Spotify Premium.</div>`;
+  }
+
+  async function spotifyAction(fn, okText) {
+    try {
+      await fn();
+      if (okText) window.LayoutEditor.toast(okText);
+      renderSpotify();
+      window.App.items.filter((it) => it.type === 'spotify').forEach((it) => it.ctx?.refresh?.());
+    } catch (e) {
+      renderSpotify({ text: String(e.message).replace(/^.*?Error: /, ''), bad: true });
+    }
+  }
+
   function render() {
     if (!panel) return;
     const { cfg, items } = window.App;
@@ -182,16 +221,20 @@ window.Settings = (() => {
 
     panel.querySelector('.st-widgets').innerHTML = cfg.widgets.map((w, i) => {
       const on = items.some((it) => it.index === i);
-      return `<label class="st-row">
+      const hasOpts = window.WidgetOptions.has(w.type);
+      return `<div class="st-wrow${openOpts === i ? ' open' : ''}"><label class="st-row">
         <span class="st-ico">${D.icons[D.widgets[w.type]?.icon || w.type] || ''}</span>
         <span class="st-name">${D.esc(widgetName(w))}</span>
+        ${hasOpts ? `<button class="st-opt-btn" data-opts="${i}" title="Options">Options</button>` : ''}
         <input type="checkbox" class="st-switch" data-widget="${i}" ${on ? 'checked' : ''}>
-      </label>`;
+      </label>${hasOpts && openOpts === i ? `<div class="st-opts" data-opts-box="${i}"></div>` : ''}</div>`;
     }).join('') + availableTypes().map((type) => `<label class="st-row">
         <span class="st-ico">${D.icons[D.widgets[type]?.icon || type] || ''}</span>
         <span class="st-name">${D.esc(NAMES[type] || D.widgets[type]?.title || type)} <span class="st-new">New</span></span>
         <input type="checkbox" class="st-switch" data-add="${D.esc(type)}">
       </label>`).join('');
+    const optsBox = panel.querySelector('[data-opts-box]');
+    if (optsBox) window.WidgetOptions.render(optsBox, Number(optsBox.dataset.optsBox));
     const { cols, rows } = window.LayoutEditor.size();
     panel.querySelector('.st-cols').textContent = cols;
     panel.querySelector('.st-rows').textContent = rows;
@@ -226,7 +269,7 @@ window.Settings = (() => {
     open = on;
     if (on && window.LayoutEditor.isEditing()) window.LayoutEditor.setEditing(false);
     document.body.classList.toggle('settings-open', on);
-    if (on) { render(); renderDisplays(); }
+    if (on) { render(); renderDisplays(); renderSpotify(); }
   }
 
   function init() {
@@ -240,12 +283,13 @@ window.Settings = (() => {
             <span class="st-seg st-units"><button data-units="imperial">°F</button><button data-units="metric">°C</button></span></div>
           <div class="st-loc-search"><input class="st-loc-q" placeholder="Search a city, e.g. Vincennes, IN" spellcheck="false"><button class="st-loc-go">Search</button></div>
           <div class="st-loc-results"></div>
-          <div class="st-note">Used by Weather, Flight Radar and Space &amp; Sky.</div>
+          <div class="st-note">Used by Weather, Weather Radar, Gas Prices, Flight Radar and Space &amp; Sky.</div>
         </section>
         <section><h4>Screen</h4><div class="st-displays"></div>
           <button class="st-identify ghost" hidden>Identify screens</button>
         </section>
         <section><h4>Widgets</h4><div class="st-widgets"></div></section>
+        <section><h4>Spotify</h4><div class="st-spotify"></div></section>
         <section><h4>Theme</h4><div class="st-themes"></div>
           <div class="st-custom">
             <label>Accent <input type="color" data-k="accent"></label>
@@ -302,9 +346,33 @@ window.Settings = (() => {
       const preset = e.target.closest('[data-preset]');
       const gridBtn = e.target.closest('[data-grid]');
       const snapBtn = e.target.closest('[data-snap]');
-      const hit = e.target.closest('.st-loc-hit');
+      const hit = e.target.closest('.st-loc-hit:not(.wo-hit)');
       const disp = e.target.closest('[data-display]');
       const unitsBtn = e.target.closest('[data-units]');
+      const optsBtn = e.target.closest('[data-opts]');
+      if (optsBtn) {
+        e.preventDefault(); // don't flip the on/off switch in the same row
+        const i = Number(optsBtn.dataset.opts);
+        openOpts = openOpts === i ? null : i;
+        render();
+        return;
+      }
+      if (e.target.closest('.st-copy-btn')) {
+        navigator.clipboard.writeText(e.target.closest('.st-copy-btn').dataset.copy).then(() => window.LayoutEditor.toast('Copied'));
+        return;
+      }
+      if (e.target.closest('.st-sp-save')) {
+        const id = panel.querySelector('.st-sp-id').value.trim();
+        if (id) spotifyAction(() => window.dashboard.spotifySetClientId(id), 'Client ID saved');
+        return;
+      }
+      if (e.target.closest('.st-sp-clear')) { spotifyAction(() => window.dashboard.spotifySetClientId('')); return; }
+      if (e.target.closest('.st-sp-disc')) { spotifyAction(() => window.dashboard.spotifyDisconnect(), 'Spotify disconnected'); return; }
+      if (e.target.closest('.st-sp-connect')) {
+        e.target.closest('.st-sp-connect').textContent = 'Waiting for Spotify sign-in…';
+        spotifyAction(() => window.dashboard.spotifyConnect(), 'Spotify connected');
+        return;
+      }
       if (hit) {
         setLocation(panel.querySelector('.st-loc-results')._results[Number(hit.dataset.i)]);
       } else if (e.target.closest('.st-loc-go')) {
@@ -337,6 +405,7 @@ window.Settings = (() => {
     });
 
     panel.querySelector('.st-loc-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchLocation(); });
+    panel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('st-sp-id')) panel.querySelector('.st-sp-save').click(); });
     window.dashboard.onDisplaysChanged(() => { if (open) renderDisplays(); });
 
     document.getElementById('settings-toggle').onclick = () => setOpen(!open);
@@ -347,5 +416,5 @@ window.Settings = (() => {
     });
   }
 
-  return { init, isOpen: () => open };
+  return { init, isOpen: () => open, open: () => setOpen(true) };
 })();

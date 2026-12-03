@@ -188,6 +188,9 @@
     "nasa": {
       "_comment": "Optional. Free key from api.nasa.gov. Leave blank to use NASA's shared DEMO_KEY.",
       "apiKey": ""
+    },
+    "spotify": {
+      "_comment": "Filled in for you from Settings › Spotify (Client ID and sign-in). Nothing to edit here."
     }
   }
 }

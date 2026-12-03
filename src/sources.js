@@ -271,4 +271,22 @@ const { sky: skyImpl } = require('./space');
 const flights = (opts, secrets) => flightsImpl(opts, secrets, { resolvePlace, getJson });
 const sky = (opts, secrets) => skyImpl(opts, secrets, { resolvePlace, getJson });
 
-module.exports = { weather, stocks, solarwinds, lofi, worldradio, flights, sky, searchPlaces };
+// ---------- Sports, radar, crypto, gas, photos and Spotify (in their own files) ----------
+const extras = require('./extras');
+const photosImpl = require('./photos');
+const spotifyImpl = require('./spotify');
+
+const helpers = { resolvePlace, getJson };
+const sports = (opts, secrets) => extras.sports(opts, secrets, helpers);
+const radar = (opts, secrets) => extras.radar(opts, secrets, helpers);
+const crypto = (opts, secrets) => extras.crypto(opts, secrets, helpers);
+const gas = (opts) => extras.gas(opts);
+const photos = async (opts) => photosImpl.listPhotos(opts.folder);
+const spotify = (opts) => spotifyImpl.nowPlaying(opts);
+const sportsTeams = (league) => extras.sportsTeams(league, helpers);
+const cryptoSearch = (q) => extras.cryptoSearch(q, helpers);
+
+module.exports = {
+  weather, stocks, solarwinds, lofi, worldradio, flights, sky, sports, radar, crypto, gas, photos, spotify,
+  searchPlaces, sportsTeams, cryptoSearch,
+};

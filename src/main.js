@@ -2,11 +2,17 @@
 // Loads config.json, opens a fullscreen window on the chosen monitor, and does
 // all network calls here (so API keys never reach the page and CORS is not an issue).
 
-const { app, BrowserWindow, ipcMain, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, dialog, protocol, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 const sources = require('./sources');
+const spotify = require('./spotify');
+const photos = require('./photos');
+
+spotify.init(config);
+// Photo frame pictures are served as ldphoto://img/<path> (see photos.js).
+protocol.registerSchemesAsPrivileged([{ scheme: 'ldphoto', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 let win = null;
 
@@ -136,11 +142,13 @@ ipcMain.handle('widgets:list', () => {
 });
 
 // Widgets that use a place. They follow the location set in Settings unless they have their own.
-const LOCATION_SOURCES = new Set(['weather', 'flights', 'sky']);
+const LOCATION_SOURCES = new Set(['weather', 'flights', 'sky', 'radar', 'gas']);
+// Sources the page may call directly (sportsTeams, cryptoSearch and searchPlaces have their own channels).
+const DATA_SOURCES = new Set(['weather', 'stocks', 'solarwinds', 'lofi', 'worldradio', 'flights', 'sky', 'sports', 'radar', 'crypto', 'gas', 'photos', 'spotify']);
 
 // Generic data fetch: data:get('weather', options) -> sources.weather(options, secrets)
 ipcMain.handle('data:get', async (_e, source, options) => {
-  const fn = sources[source];
+  const fn = DATA_SOURCES.has(source) && sources[source];
   if (!fn) throw new Error(`Unknown data source "${source}"`);
   const cfg = config.load();
   const opts = { ...(options || {}) };
@@ -171,5 +179,24 @@ ipcMain.handle('displays:move', (_e, id) => {
   return true;
 });
 
-app.whenReady().then(createWindow);
+// Widget options in Settings: sports teams, coin search, photo folder, Spotify sign-in.
+ipcMain.handle('sports:teams', (_e, league) => sources.sportsTeams(String(league || '')));
+ipcMain.handle('crypto:search', (_e, q) => sources.cryptoSearch(String(q || '')));
+ipcMain.handle('photos:pick', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose a photo folder', properties: ['openDirectory'] });
+  return r.canceled ? null : r.filePaths[0];
+});
+ipcMain.handle('spotify:status', () => spotify.status());
+ipcMain.handle('spotify:setClientId', (_e, id) => spotify.setClientId(id));
+ipcMain.handle('spotify:connect', async () => {
+  const r = await spotify.connect((url) => shell.openExternal(url));
+  if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); }
+  return r;
+});
+ipcMain.handle('spotify:disconnect', () => spotify.disconnect());
+
+app.whenReady().then(() => {
+  protocol.handle('ldphoto', photos.handler(net));
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());

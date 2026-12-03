@@ -44,6 +44,12 @@ window.Dashboard = {
     worldradio: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     flights: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
     sky: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/><path d="M19 3v4M17 5h4"/>',
+    sports: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
+    radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r="1"/>',
+    crypto: '<circle cx="12" cy="12" r="9"/><path d="M9.5 7.5h4a2.25 2.25 0 0 1 0 4.5h-4zM9.5 12h4.5a2.25 2.25 0 0 1 0 4.5H9.5zM9.5 7.5v9M11 6v1.5M11 16.5V18"/>',
+    gas: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
+    photos: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+    spotify: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.8 5.2-.5 7.3.7M8.6 15.4c2-.5 4-.3 5.6.6"/>',
     solarwinds: '<path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/>',
   }).map(([k, d]) => [k, `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`])),
 
@@ -60,6 +66,62 @@ window.Dashboard = {
     if (s < 3600) return `${Math.floor(s / 60)}m`;
     if (s < 86400) return `${Math.floor(s / 3600)}h`;
     return `${Math.floor(s / 86400)}d`;
+  },
+  // Lists taller than their widget scroll upward in a seamless loop (hover to pause).
+  // Wrap the list as .as-view > .as-track > table and call this after each render;
+  // the scroll position survives data refreshes and resizes.
+  autoScroll(body, ctx) {
+    const SPEED = 22; // pixels per second
+    let s = ctx._ticker;
+    if (!s) {
+      s = ctx._ticker = { offset: 0, raf: 0, last: 0, paused: false, body: null };
+      s.ro = new ResizeObserver(() => fit(s));
+      ctx.onCleanup(() => { cancelAnimationFrame(s.raf); s.ro.disconnect(); });
+    }
+    s.body = body;
+    s.ro.disconnect();
+    s.ro.observe(body);
+    const view = body.querySelector('.as-view');
+    view.addEventListener('mouseenter', () => { s.paused = true; });
+    view.addEventListener('mouseleave', () => { s.paused = false; });
+    fit(s);
+
+    function fit(s) {
+      const view = s.body.querySelector('.as-view');
+      const track = view && view.querySelector('.as-track');
+      if (!track) return;
+      const table = track.firstElementChild;
+      const clone = track.querySelector('.copy');
+      const overflow = table.offsetHeight > view.clientHeight + 2;
+      view.classList.toggle('scrolling', overflow);
+      if (!overflow) {
+        if (clone) clone.remove();
+        cancelAnimationFrame(s.raf); s.raf = 0; s.offset = 0;
+        track.style.transform = '';
+        return;
+      }
+      if (!clone) {
+        const c = table.cloneNode(true);
+        c.classList.add('copy');
+        c.setAttribute('aria-hidden', 'true');
+        track.appendChild(c);
+      }
+      s.loop = table.offsetHeight;
+      s.offset %= s.loop;
+      track.style.transform = `translate3d(0, ${-s.offset}px, 0)`;
+      if (!s.raf) { s.last = performance.now(); s.raf = requestAnimationFrame(step); }
+    }
+
+    function step(now) {
+      const dt = Math.min(0.1, (now - s.last) / 1000);
+      s.last = now;
+      const track = s.body.querySelector('.as-track');
+      if (track && s.loop) {
+        if (!s.paused) s.offset = (s.offset + SPEED * dt) % s.loop;
+        track.style.transform = `translate3d(0, ${-s.offset}px, 0)`;
+      }
+      s.raf = requestAnimationFrame(step);
+    }
   },
   _sparkId: 0,
   sparkline(points, up) {

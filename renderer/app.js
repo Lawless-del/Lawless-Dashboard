@@ -72,7 +72,7 @@
     const ctx = {
       options: w.options || {},
       el,
-      setSubtitle: (t) => { const s = el.querySelector('h2 .sub'); if (s) s.textContent = t || ''; },
+      setSubtitle: (t, html) => { const s = el.querySelector('h2 .sub'); if (s) s[html ? 'innerHTML' : 'textContent'] = t || ''; },
       refresh: null,
       onCleanup: (fn) => cleanup.push(fn), // widgets register timers, audio and key listeners here
     };
@@ -126,7 +126,7 @@
   cfg.widgets.forEach((w, index) => { if (w.enabled !== false) mountWidget(index); });
 
   // After the location or units change in Settings: drop each widget's own place and reload its data.
-  const LOCATION_WIDGETS = ['weather', 'flights', 'sky'];
+  const LOCATION_WIDGETS = ['weather', 'flights', 'sky', 'radar', 'gas'];
   function refreshLocationWidgets() {
     for (const w of cfg.widgets) {
       if (!LOCATION_WIDGETS.includes(w.type) || !w.options) continue;
@@ -139,6 +139,17 @@
     }
   }
 
-  window.App = { cfg, items, grid, columns: g.columns, rows: g.rows, mountWidget, unmountWidget, applyDisplay, refreshLocationWidgets };
+  // Re-create a widget in place after its options change in Settings.
+  function remountWidget(index) {
+    const i = items.findIndex((it) => it.index === index);
+    if (i < 0) return;
+    const [item] = items.splice(i, 1);
+    item.cleanup.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+    item.el.remove();
+    const fresh = mountWidget(index, { animate: false });
+    fresh.el.classList.add('entered');
+  }
+
+  window.App = { cfg, items, grid, columns: g.columns, rows: g.rows, mountWidget, unmountWidget, remountWidget, applyDisplay, refreshLocationWidgets };
   window.Settings.init();
 })();
