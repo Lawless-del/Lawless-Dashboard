@@ -40,7 +40,7 @@ To start it when the PC boots, press Win+R, type `shell:startup`, and put a shor
 
 The dashboard works on a touch screen, such as a Surface mounted on a wall. Turn on **Settings › Display › Touch screen mode** (Auto turns it on by itself when the screen supports touch). In touch screen mode:
 
-- The **Settings** and **Arrange** buttons stay on screen, so no keyboard is needed.
+- Tap anywhere to bring up the **Settings** and **Arrange** buttons, so no keyboard is needed. They hide again after a few seconds. The wake-up tap only shows the buttons; it doesn't also press whatever is under your finger.
 - **Press and hold** any widget for a moment to start arranging. Drag to move, drag an edge or corner to resize, and tap **Done** when finished.
 - Buttons, switches and resize handles are bigger, and Home Assistant, Spotify and radio controls are sized for fingers.
 - Tapping a scrolling list (Markets, Crypto, Sports, Home, Server) holds it still for 10 seconds.

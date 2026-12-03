@@ -372,15 +372,26 @@ window.LayoutEditor = (() => {
       else if (e.key === 'Escape' && editing) setEditing(false);
     });
 
-    // The dock buttons only appear while the mouse is moving (or after a tap), so the TV stays clean.
+    // The dock buttons only appear while the mouse is moving or after a tap, so the screen stays clean.
+    // In touch screen mode the tap that brings them back is only a wake-up: it doesn't also press
+    // whatever control is under the finger.
     let idle = null;
+    const shown = () => document.body.classList.contains('mouse-active') || editing || document.body.classList.contains('settings-open');
     const wake = (ms) => {
       document.body.classList.add('mouse-active');
       clearTimeout(idle);
       idle = setTimeout(() => document.body.classList.remove('mouse-active'), ms);
     };
-    document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') wake(2500); });
-    document.addEventListener('pointerdown', (e) => wake(e.pointerType === 'mouse' ? 2500 : 8000));
+    document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') wake(1500); });
+    let swallow = false;
+    document.addEventListener('pointerdown', (e) => {
+      const touch = e.pointerType !== 'mouse';
+      swallow = touch && isTouch() && !shown() && !e.target.closest('#dock');
+      wake(touch ? 3000 : 1500);
+    }, true);
+    const block = (e) => { if (swallow) { e.preventDefault(); e.stopPropagation(); } };
+    document.addEventListener('mousedown', block, true); // keeps a select or text box from opening on the wake-up tap
+    document.addEventListener('click', (e) => { block(e); swallow = false; }, true);
 
     // Touch: press and hold a widget for a moment to start arranging (like a phone home screen).
     let hold = null;

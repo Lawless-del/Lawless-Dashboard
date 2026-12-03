@@ -735,9 +735,6 @@ body.theme-light .settings .wo-add input[type=date] { color-scheme: light; }
 body.touch { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 body.touch input, body.touch textarea { -webkit-user-select: text; user-select: text; }
 body.touch button:active { transform: scale(.94); }
-/* In touch screen mode the Settings and Arrange buttons stay on screen (softly) so they can always be tapped. */
-body.touch #dock { opacity: .55; transform: none; pointer-events: auto; }
-body.touch.mouse-active #dock, body.touch.editing #dock, body.touch.settings-open #dock { opacity: 1; }
 body.touch .dock-btn { padding: .9rem 1.4rem; font-size: 1.15rem; }
 body.touch #settings-toggle { padding: .9rem; }
 body.touch .dock-btn svg { width: 1.5rem; height: 1.5rem; }
