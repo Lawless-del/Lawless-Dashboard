@@ -129,6 +129,10 @@ function savePatch(patch) {
     raw.updates = raw.updates || {};
     if (patch.updates.enabled) delete raw.updates.enabled; else raw.updates.enabled = false;
   }
+  if (patch.remote && typeof patch.remote.enabled === 'boolean') {
+    raw.remote = raw.remote || {};
+    if (patch.remote.enabled) raw.remote.enabled = true; else delete raw.remote.enabled;
+  }
   if (patch.grid) {
     raw.grid = raw.grid || {};
     for (const k of ['columns', 'rows']) {

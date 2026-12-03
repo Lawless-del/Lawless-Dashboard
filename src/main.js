@@ -14,6 +14,7 @@ const calendar = require('./calendar');
 const portainer = require('./portainer');
 const network = require('./network');
 const updater = require('./updater');
+const remote = require('./remote');
 
 spotify.init(config);
 homeassistant.init(config);
@@ -231,9 +232,31 @@ ipcMain.handle('update:status', () => updater.status());
 ipcMain.handle('update:check', () => updater.check({ manual: true }));
 ipcMain.handle('update:setEnabled', (_e, on) => updater.setEnabled(on));
 
+// Phone remote (see remote.js). The phone's requests reach the page only as the checked actions below.
+ipcMain.handle('remote:status', () => remote.status());
+ipcMain.handle('remote:setEnabled', (_e, on) => remote.setEnabled(!!on));
+ipcMain.handle('remote:pair', () => remote.startPairing());
+ipcMain.handle('remote:stopPair', () => remote.stopPairing());
+ipcMain.handle('remote:forget', (_e, id) => remote.forget(typeof id === 'string' ? id : null));
+
+const pageReady = () => win && !win.isDestroyed() && !win.webContents.isLoading();
+const remoteBridge = {
+  async state() {
+    if (!pageReady()) return { loading: true };
+    return (await win.webContents.executeJavaScript('window.Remote ? window.Remote.state() : { loading: true }')) || { loading: true };
+  },
+  async act(action) {
+    if (!pageReady()) throw new Error('The dashboard is still loading');
+    // action was rebuilt from a fixed list of fields in remote.js, so this is plain data.
+    return win.webContents.executeJavaScript(`window.Remote && window.Remote.act(${JSON.stringify(action)})`);
+  },
+  notify(s) { if (win && !win.isDestroyed()) win.webContents.send('remote:changed', s); },
+};
+
 app.whenReady().then(() => {
   protocol.handle('ldphoto', photos.handler(net));
   createWindow();
   updater.init(config, (s) => win && !win.isDestroyed() && win.webContents.send('update:changed', s));
+  remote.init(config, remoteBridge);
 });
 app.on('window-all-closed', () => app.quit());

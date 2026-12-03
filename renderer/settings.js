@@ -281,6 +281,52 @@ window.Settings = (() => {
       <label class="st-row"><span class="st-name">Update automatically</span><input type="checkbox" class="st-switch st-upd-auto" ${u.enabled ? 'checked' : ''}></label>`;
   }
 
+  // Phone remote: on/off, the address to open on a phone, pairing PIN + QR, and paired phones.
+  let remoteQr = '';
+  let pairTimer = null;
+  async function renderRemote(r) {
+    const box = panel.querySelector('.st-rm');
+    if (!box) return;
+    try { r = r || await window.dashboard.remoteStatus(); } catch { return; }
+    if (!r.pairing) remoteQr = '';
+    clearInterval(pairTimer);
+    const when = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    let body = '';
+    if (r.enabled && r.running) {
+      const url = r.urls[0] || `http://localhost:${r.port}/`;
+      body += `<div class="st-note">On your phone, connected to the same Wi-Fi, open <b class="st-rm-url">${D.esc(url)}</b></div>`;
+      if (r.pairing) {
+        body += `<div class="st-rm-pair">
+          ${remoteQr ? `<img class="st-rm-qr" src="${remoteQr}" alt="QR code">` : ''}
+          <div><div class="muted">Scan the code, or enter this PIN on the phone</div>
+            <div class="st-rm-pin">${D.esc(r.pairing.pin.replace(/(\d{3})(\d{3})/, '$1 $2'))}</div>
+            <div class="muted st-rm-left"></div>
+            <button class="st-rm-stop ghost">Cancel</button></div></div>`;
+      } else {
+        body += '<div class="st-row"><span class="st-name">Add a phone</span><button class="st-rm-pair-btn">Pair a phone</button></div>';
+      }
+      if (r.devices.length) {
+        body += r.devices.map((d) => `<div class="st-row"><span class="st-name">${D.esc(d.name)} <span class="muted">· paired ${when(d.added)}</span></span><button class="st-rm-forget ghost" data-dev="${D.esc(d.id)}">Remove</button></div>`).join('');
+      }
+    } else if (r.enabled && r.error) {
+      body += `<div class="st-note bad">${D.esc(r.error)}</div>`;
+    } else if (r.enabled) {
+      body += '<div class="st-note">Starting…</div>';
+    } else {
+      body += '<div class="st-note">Change widgets, theme, text size and night mode from your phone\'s browser. Only works on your home network, and each phone has to be paired here first.</div>';
+    }
+    box.innerHTML = `<label class="st-row"><span class="st-name">Phone remote</span><input type="checkbox" class="st-switch st-rm-on" ${r.enabled ? 'checked' : ''}></label>${body}`;
+    if (r.pairing) {
+      const left = box.querySelector('.st-rm-left');
+      const tick = () => {
+        const s = Math.max(0, Math.round((r.pairing.until - Date.now()) / 1000));
+        left.textContent = `Open for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      };
+      tick();
+      pairTimer = setInterval(tick, 1000);
+    }
+  }
+
   async function panelAction(fn, okText, rerender, refreshType) {
     try {
       await fn();
@@ -400,7 +446,8 @@ window.Settings = (() => {
     if (on && window.LayoutEditor.isEditing()) window.LayoutEditor.setEditing(false);
     document.body.classList.toggle('settings-open', on);
     if (on) window.dashboard.isFullscreen().then((f) => { const x = panel.querySelector('.st-full'); if (x) x.checked = f; });
-    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); renderCal(); renderPT(); renderUpdates(); }
+    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); renderCal(); renderPT(); renderUpdates(); renderRemote(); }
+    if (!on && remoteQr) { remoteQr = ''; window.dashboard.remoteStopPair(); }
   }
 
   function init() {
@@ -424,6 +471,7 @@ window.Settings = (() => {
         <section><h4>Home Assistant</h4><div class="st-ha"></div></section>
         <section><h4>Calendar</h4><div class="st-cal"></div></section>
         <section><h4>Portainer</h4><div class="st-pt"></div></section>
+        <section><h4>Phone remote</h4><div class="st-rm"></div></section>
         <section><h4>Updates</h4><div class="st-upd"></div></section>
         <section><h4>Theme</h4><div class="st-themes"></div>
           <div class="st-custom">
@@ -479,7 +527,12 @@ window.Settings = (() => {
       } else if (t.classList.contains('st-night-start')) updateNight({ start: t.value });
       else if (t.classList.contains('st-night-end')) updateNight({ end: t.value });
       else if (t.classList.contains('st-night-dim')) updateNight({ dim: Number(t.value) / 100 });
-      else if (t.classList.contains('st-upd-auto')) window.dashboard.setAutoUpdate(t.checked).then((u) => renderUpdates(u));
+      else if (t.classList.contains('st-rm-on')) {
+        window.dashboard.setRemote(t.checked).then((r) => {
+          renderRemote(r);
+          window.LayoutEditor.toast(t.checked ? 'Phone remote on. If Windows asks, allow access on private networks.' : 'Phone remote off');
+        });
+      } else if (t.classList.contains('st-upd-auto')) window.dashboard.setAutoUpdate(t.checked).then((u) => renderUpdates(u));
       else if (t.dataset.k === 'animatedBackground') updateDisplay({ animatedBackground: t.checked ? null : false });
     });
     panel.addEventListener('input', (e) => {
@@ -543,6 +596,15 @@ window.Settings = (() => {
         const b = e.target.closest('.st-quit');
         if (b.dataset.sure) window.dashboard.quit();
         else { b.dataset.sure = '1'; b.textContent = 'Tap again to exit'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Exit'; }, 4000); }
+        return;
+      }
+      if (e.target.closest('.st-rm-pair-btn')) {
+        window.dashboard.remotePair().then((r) => { remoteQr = r.qr; renderRemote(r); }).catch((err) => window.LayoutEditor.toast(err.message, true));
+        return;
+      }
+      if (e.target.closest('.st-rm-stop')) { remoteQr = ''; window.dashboard.remoteStopPair().then((r) => renderRemote(r)); return; }
+      if (e.target.closest('.st-rm-forget')) {
+        window.dashboard.remoteForget(e.target.closest('.st-rm-forget').dataset.dev).then((r) => { renderRemote(r); window.LayoutEditor.toast('Phone removed'); });
         return;
       }
       if (e.target.closest('.st-upd-check')) { window.dashboard.checkForUpdates().then((u) => renderUpdates(u)); return; }
@@ -619,6 +681,15 @@ window.Settings = (() => {
       if (show) pill.innerHTML = `<span class="spinner"></span>${u.status === 'restarting' ? `Installing ${D.esc(u.latest)}…` : `Updating to ${D.esc(u.latest)} · ${u.progress || 0}%`}`;
     });
 
+    // A phone just paired (or pairing timed out): refresh the section.
+    let phones = null;
+    window.dashboard.remoteStatus().then((r) => { phones = r.devices.length; }).catch(() => {});
+    window.dashboard.onRemoteChanged((r) => {
+      if (phones != null && r.devices.length > phones) window.LayoutEditor.toast(`${r.devices[r.devices.length - 1].name} paired`);
+      phones = r.devices.length;
+      if (open) renderRemote(r);
+    });
+
     document.getElementById('settings-toggle').onclick = () => setOpen(!open);
     document.addEventListener('keydown', (e) => {
       if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
@@ -627,5 +698,5 @@ window.Settings = (() => {
     });
   }
 
-  return { init, isOpen: () => open, open: () => setOpen(true) };
+  return { init, isOpen: () => open, open: () => setOpen(true), toggleWidget, updateDisplay, updateNight, widgetName };
 })();

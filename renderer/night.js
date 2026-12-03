@@ -110,5 +110,5 @@
     update();
   }
 
-  window.Night = { init, apply, preview, update, inWindow, isOn: () => document.body.classList.contains('night') };
+  window.Night = { init, apply, preview, update, wake, inWindow, isOn: () => document.body.classList.contains('night') };
 })();

@@ -58,6 +58,22 @@ Turn on **Settings › Display › Night mode** and pick the hours (10 PM to 6 A
 - **Try it** shows the night view right away.
 - Night mode doesn't stop automatic updates. They still install between 3 and 5 AM.
 
+## Phone remote
+
+Change the dashboard from your phone's browser: turn widgets on and off, pick a theme, change the text size, and switch night mode (or show the night view or wake the screen right now).
+
+1. On the dashboard, open **Settings › Phone remote** and turn it on. The first time, Windows asks whether to let Lawless Dashboard through the firewall: allow it on **private networks** only.
+2. Press **Pair a phone**. A QR code and a 6-digit PIN show for 5 minutes.
+3. On a phone on the same Wi-Fi, scan the code (or open the address shown and type the PIN).
+
+How it stays safe:
+
+- It's off until you turn it on, and it only answers devices on your local network.
+- Each phone has to be paired on the dashboard itself. Five wrong PINs close pairing.
+- Each paired phone gets its own key. Only a scrambled copy (hash) is saved, under `secrets.remote` in config.json. Remove a phone in Settings, or press **Unpair this phone** on the phone.
+- The phone page can only do the things listed above. It never sees config.json, API keys or tokens.
+- It uses port 8790. To use another, set `"remote": { "port": 8791 }` in config.json.
+
 ## Updates
 
 The portable `.exe` updates itself. When it starts, and every 6 hours while it runs, it checks the releases repo on GitHub for a newer version. When it starts, it downloads the new `.exe` next to itself, swaps the files and restarts (a small "Updating" note shows in the corner). If an update turns up while it's running, it downloads in the background and installs between 3 and 5 AM so the TV isn't interrupted. **Settings › Updates** shows the version, has **Check now** / **Update now**, and a switch to turn automatic updates off.
@@ -285,11 +301,14 @@ src/network.js       Ping, speed test and local device scan
 src/portainer.js     Server stats from Portainer
 src/verse.js         Verse of the day
 src/updater.js       Auto-update from GitHub Releases
+src/remote.js        Phone remote server (local network, pairing)
+src/remote-page/     The page the phone opens
 src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets
 renderer/layout.js   Drag and resize editor
 renderer/settings.js Settings menu
 renderer/night.js    Night mode (dimmed clock on a schedule)
+renderer/remote.js   What the phone remote can see and do
 renderer/widget-options.js  Per-widget options in Settings
 renderer/themes.js   Color themes
 config.example.json  Template for config.json

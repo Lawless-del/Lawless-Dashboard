@@ -788,3 +788,11 @@ body.theme-light .settings .st-times input[type=time] { color-scheme: light; }
 .settings .st-night .st-note { margin-top: 0; }
 body.touch .settings .st-times input[type=time] { min-height: 2.6rem; padding: .4rem .6rem; }
 .settings .st-night-try { white-space: nowrap; flex-shrink: 0; }
+
+/* Phone remote section in Settings */
+.settings .st-rm button.ghost { font-size: .85rem; padding: .3rem .9rem; background: var(--faint); color: var(--text); }
+.settings .st-rm-url { color: var(--accent); user-select: text; overflow-wrap: anywhere; }
+.settings .st-rm-pair { display: flex; gap: 1rem; align-items: center; margin: .8rem 0; padding: .8rem; border-radius: 1rem; background: var(--faint); border: 1px solid var(--card-border); }
+.settings .st-rm-qr { width: 9.5rem; height: 9.5rem; border-radius: .6rem; background: #fff; flex-shrink: 0; image-rendering: pixelated; }
+.settings .st-rm-pin { font-size: 2.1rem; font-weight: 600; letter-spacing: .12em; margin: .3rem 0; font-variant-numeric: tabular-nums; }
+.settings .st-rm-left { font-size: .85rem; margin-bottom: .5rem; }

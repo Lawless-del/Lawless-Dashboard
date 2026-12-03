@@ -38,4 +38,10 @@ contextBridge.exposeInMainWorld('dashboard', {
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   setAutoUpdate: (on) => ipcRenderer.invoke('update:setEnabled', on),
   onUpdateChanged: (cb) => ipcRenderer.on('update:changed', (_e, s) => cb(s)),
+  remoteStatus: () => ipcRenderer.invoke('remote:status'),
+  setRemote: (on) => ipcRenderer.invoke('remote:setEnabled', on),
+  remotePair: () => ipcRenderer.invoke('remote:pair'),
+  remoteStopPair: () => ipcRenderer.invoke('remote:stopPair'),
+  remoteForget: (id) => ipcRenderer.invoke('remote:forget', id),
+  onRemoteChanged: (cb) => ipcRenderer.on('remote:changed', (_e, s) => cb(s)),
 });
