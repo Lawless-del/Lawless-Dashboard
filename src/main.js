@@ -237,6 +237,12 @@ ipcMain.handle('window:fullscreen', (_e, on) => {
 });
 ipcMain.handle('window:isFullscreen', () => !!win && !win.isDestroyed() && win.isFullScreen());
 ipcMain.handle('app:quit', () => app.quit());
+// Whether Chromium can use the graphics chip. When it can't (an old or blocked driver, or a Remote Desktop
+// session), every frame is drawn by the CPU and animation gets choppy; Settings says so.
+ipcMain.handle('app:gpu', () => {
+  const s = app.getGPUFeatureStatus();
+  return { compositing: !/disabled|software/.test(s.gpu_compositing || ''), canvas: !/disabled|software/.test(s['2d_canvas'] || '') };
+});
 
 // Updates (see updater.js)
 ipcMain.handle('update:status', () => updater.status());

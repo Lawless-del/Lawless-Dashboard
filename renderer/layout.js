@@ -40,16 +40,20 @@ window.LayoutEditor = (() => {
   function animateMoves(changes) {
     const before = changes.map(({ item }) => item.el.getBoundingClientRect());
     changes.forEach(({ item, pos }) => D.place(item.el, pos));
-    changes.forEach(({ item }, i) => {
-      const a = item.el.getBoundingClientRect();
-      const b = before[i];
-      if (Math.abs(b.left - a.left) < 0.5 && Math.abs(b.top - a.top) < 0.5
-        && Math.abs(b.width - a.width) < 0.5 && Math.abs(b.height - a.height) < 0.5) return;
-      item.el.animate([
-        { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px)`, width: `${b.width}px`, height: `${b.height}px` },
-        { transform: 'none', width: `${a.width}px`, height: `${a.height}px` },
-      ], { duration: DURATION, easing: EASE });
-    });
+    changes.forEach(({ item }, i) => slide(item.el, before[i]));
+  }
+  // Animate an element from where it was (a rect) to where it is now. A plain move animates only the position,
+  // which the graphics side does on its own; the size is animated only when it really changes, since that
+  // makes the page lay the widget out again on every frame.
+  function slide(el, b) {
+    const a = el.getBoundingClientRect();
+    const sized = Math.abs(b.width - a.width) >= 0.5 || Math.abs(b.height - a.height) >= 0.5;
+    if (!sized && Math.abs(b.left - a.left) < 0.5 && Math.abs(b.top - a.top) < 0.5) return;
+    const from = { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px)` };
+    const to = { transform: 'none' };
+    if (sized) Object.assign(from, { width: `${b.width}px`, height: `${b.height}px` }), Object.assign(to, { width: `${a.width}px`, height: `${a.height}px` });
+    el.getAnimations().forEach((x) => { if (x instanceof CSSAnimation || x instanceof CSSTransition) return; x.cancel(); });
+    el.animate([from, to], { duration: DURATION, easing: EASE });
   }
 
   // ---- Planning: where do the other widgets go? (null = doesn't fit) ----
@@ -184,6 +188,13 @@ window.LayoutEditor = (() => {
     const snapTo = (v, step) => Math.round(v / step) * step;
     const minSpan = (step) => Math.max(step, 2);
 
+    // Pointer events can come hundreds of times a second (gaming mice, pens); work on the newest one once per frame.
+    let pending = null;
+    let raf = 0;
+    const onPointer = (ev) => {
+      pending = { clientX: ev.clientX, clientY: ev.clientY, shiftKey: ev.shiftKey };
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (pending) onMove(pending); pending = null; });
+    };
     const onMove = (ev) => {
       const dx = ev.clientX - start.x;
       const dy = ev.clientY - start.y;
@@ -234,7 +245,8 @@ window.LayoutEditor = (() => {
     };
 
     const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
+      if (raf) { cancelAnimationFrame(raf); raf = 0; if (pending) onMove(pending); pending = null; }
+      window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       el.classList.remove('lx-dragging', 'lx-resizing');
@@ -253,17 +265,13 @@ window.LayoutEditor = (() => {
       el.style.width = '';
       el.style.height = '';
       D.place(el, final);
-      const to = el.getBoundingClientRect();
-      el.animate([
-        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)`, width: `${from.width}px`, height: `${from.height}px` },
-        { transform: 'none', width: `${to.width}px`, height: `${to.height}px` },
-      ], { duration: DURATION, easing: EASE });
+      slide(el, from);
       item.pos = { ...final };
       if (ok) save();
     };
 
     // Listen on the window so fast drags never "lose" the widget.
-    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', onPointer);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
   }

@@ -77,11 +77,12 @@ window.Dashboard = {
   // Lists taller than their widget scroll upward in a seamless loop (hover to pause).
   // Wrap the list as .as-view > .as-track > table and call this after each render;
   // the scroll position survives data refreshes and resizes.
-  // One shared animation clock. Everything that moves on its own (the scrolling lists, theme pack effects,
+  // One shared animation clock. Everything drawn frame by frame by the page (theme pack effects,
   // the flight radar, the background glow, the equalizer) draws on the same frames, at most 30 a second
   // (15 in Low power mode), so the screen is redrawn half as often as with separate 60 fps loops.
   // Nothing runs while the window is hidden or the night view covers the dashboard.
-  // Dashboard.tick(fn, fps) calls fn(now, secondsSinceItsLastCall) and returns a function that stops it.
+  // Dashboard.tick(fn, fps, { decor }) calls fn(now, secondsSinceItsLastCall) and returns a function that stops
+  // it. decor: true marks background decoration that can pause while you arrange widgets.
   tick: (() => {
     const subs = new Set();
     let raf = 0;
@@ -97,40 +98,49 @@ window.Dashboard = {
       if (now - last < 1000 / base - 4) return;
       last = now;
       n++;
+      // While a widget is being dragged or resized, the background drift and theme effects hold still,
+      // so the screen only redraws what's moving under your finger.
+      const dragging = document.body.classList.contains('lx-active');
       for (const s of subs) {
+        if (dragging && s.decor) continue;
         if (n % Math.max(1, Math.round(base / Math.min(s.fps, base)))) continue;
         const dt = s.last ? Math.min(0.25, (now - s.last) / 1000) : 0;
         s.last = now;
         try { s.fn(now, dt); } catch (e) { console.error(e); }
       }
     };
-    return (fn, fps = 30) => {
-      const s = { fn, fps, last: 0 };
+    return (fn, fps = 30, { decor = false } = {}) => {
+      const s = { fn, fps, decor, last: 0 };
       subs.add(s);
       if (!raf) raf = requestAnimationFrame(loop);
       return () => subs.delete(s);
     };
   })(),
 
+  // Scrolling lists (stocks, sports, crypto...). The scroll runs as a compositor animation: the graphics side
+  // moves the list at the screen's own refresh rate (60, 120, 144 Hz...) with no work for the page, so it stays
+  // smooth even while the page is busy. It holds still under the mouse, for 10 s after a tap, and at night.
+  _scrollers: new Set(),
   autoScroll(body, ctx) {
     const SPEED = 22; // pixels per second
     let s = ctx._ticker;
     if (!s) {
-      s = ctx._ticker = { offset: 0, stop: null, paused: false, body: null };
+      s = ctx._ticker = { anim: null, holds: new Set(), body: null, loop: 0 };
       s.ro = new ResizeObserver(() => fit(s));
-      ctx.onCleanup(() => { if (s.stop) s.stop(); s.ro.disconnect(); });
+      Dashboard._scrollers.add(s);
+      ctx.onCleanup(() => { if (s.anim) s.anim.cancel(); s.ro.disconnect(); Dashboard._scrollers.delete(s); });
     }
     s.body = body;
     s.ro.disconnect();
     s.ro.observe(body);
     const view = body.querySelector('.as-view');
-    view.addEventListener('mouseenter', () => { s.paused = true; });
-    view.addEventListener('mouseleave', () => { s.paused = false; });
+    view.addEventListener('mouseenter', () => Dashboard._hold(s, 'mouse', true));
+    view.addEventListener('mouseleave', () => Dashboard._hold(s, 'mouse', false));
     view.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
-      s.paused = true; // a tap holds the list still for a moment so it can be read or tapped
+      Dashboard._hold(s, 'tap', true); // a tap holds the list still for a moment so it can be read or tapped
       clearTimeout(s.resume);
-      s.resume = setTimeout(() => { s.paused = false; }, 10000);
+      s.resume = setTimeout(() => Dashboard._hold(s, 'tap', false), 10000);
     });
     fit(s);
 
@@ -142,11 +152,12 @@ window.Dashboard = {
       const clone = track.querySelector('.copy');
       const overflow = table.offsetHeight > view.clientHeight + 2;
       view.classList.toggle('scrolling', overflow);
+      // Where the list is now, in pixels, so a refresh or resize carries on from the same spot.
+      const offset = s.anim && s.loop ? ((s.anim.currentTime || 0) / 1000 * SPEED) % s.loop : 0;
       if (!overflow) {
         if (clone) clone.remove();
-        if (s.stop) { s.stop(); s.stop = null; }
-        s.offset = 0;
-        track.style.transform = '';
+        if (s.anim) { s.anim.cancel(); s.anim = null; }
+        s.loop = 0;
         return;
       }
       if (!clone) {
@@ -155,19 +166,21 @@ window.Dashboard = {
         c.setAttribute('aria-hidden', 'true');
         track.appendChild(c);
       }
-      s.loop = table.offsetHeight;
-      s.offset %= s.loop;
-      track.style.transform = `translate3d(0, ${-s.offset}px, 0)`;
-      if (!s.stop) s.stop = Dashboard.tick(step, 30);
+      const loop = table.offsetHeight;
+      if (s.anim && loop === s.loop && s.anim.effect.target === track) return;
+      if (s.anim) s.anim.cancel();
+      s.loop = loop;
+      s.anim = track.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(0, ${-loop}px, 0)` }],
+        { duration: (loop / SPEED) * 1000, iterations: Infinity, easing: 'linear' });
+      s.anim.currentTime = ((offset % loop) / SPEED) * 1000;
+      Dashboard._hold(s);
     }
-
-    function step(now, dt) {
-      if (s.paused || !s.loop) return;
-      const track = s.body.querySelector('.as-track');
-      if (!track) return;
-      s.offset = (s.offset + SPEED * dt) % s.loop;
-      track.style.transform = `translate3d(0, ${-s.offset}px, 0)`;
-    }
+  },
+  // Pause or resume one scroller; reason is 'mouse', 'tap' or 'night'.
+  _hold(s, reason, on) {
+    if (reason) { if (on) s.holds.add(reason); else s.holds.delete(reason); }
+    if (!s.anim) return;
+    if (s.holds.size) s.anim.pause(); else if (s.anim.playState !== 'running') s.anim.play();
   },
   _sparkId: 0,
   sparkline(points, up) {
@@ -186,3 +199,14 @@ window.Dashboard = {
     </svg>`;
   },
 };
+
+// Scrolling lists hold still while the night view covers the dashboard.
+(() => {
+  let night = false;
+  new MutationObserver(() => {
+    const now = document.body.classList.contains('night');
+    if (now === night) return;
+    night = now;
+    for (const s of Dashboard._scrollers) Dashboard._hold(s, 'night', night);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();

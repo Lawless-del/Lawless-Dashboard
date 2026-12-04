@@ -193,7 +193,7 @@ body.mouse-active #dock, body.editing #dock, body.settings-open #dock { opacity:
 .dock-btn { display: flex; align-items: center; gap: .5rem; padding: .6rem 1.1rem; font-size: 1rem;
   box-shadow: 0 10px 30px -8px rgba(0,0,0,.6); }
 .dock-btn svg { width: 1.2rem; height: 1.2rem; }
-#settings-toggle { padding: .6rem; background: rgba(15, 20, 32, .85); color: var(--text); border: 1px solid var(--card-border); backdrop-filter: blur(16px); }
+#settings-toggle { padding: .6rem; background: rgba(15, 20, 32, .85); color: var(--text); border: 1px solid var(--card-border); }
 #settings-toggle svg { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
 body.settings-open #settings-toggle svg { transform: rotate(90deg); }
 
@@ -244,7 +244,7 @@ body[data-resize] { cursor: grabbing; }
   box-shadow: 0 0 40px color-mix(in srgb, var(--down) 30%, transparent) inset; }
 
 .lx-hint, #toast { position: fixed; z-index: 45; left: 50%; padding: .65rem 1.3rem; border-radius: 2rem; font-size: 1rem;
-  background: rgba(15, 20, 32, .85); border: 1px solid var(--card-border); backdrop-filter: blur(16px); color: var(--text);
+  background: rgba(15, 20, 32, .85); border: 1px solid var(--card-border); color: var(--text);
   box-shadow: 0 10px 30px -8px rgba(0,0,0,.6); transition: opacity .3s, transform .35s cubic-bezier(.2,.8,.2,1); }
 .lx-hint { top: 1.2rem; transform: translate(-50%, -150%); opacity: 0; }
 .lx-hint.show { transform: translate(-50%, 0); opacity: 1; }
@@ -895,6 +895,7 @@ body.theme-light .briefing { background: rgba(255,255,255,.9); }
 /* ---------- Low power mode ---------- */
 /* Still background (motion.js), effects at half the frame rate and half as many (packs.js), and no glass blur
    or looping decorations, which each keep the GPU redrawing. */
+.settings .st-gpu { color: var(--warn); }
 body.low-power .widget { animation: none; }
 body.low-power *, body.low-power *::before, body.low-power *::after { backdrop-filter: none !important; }
 body.low-power .flights .fr-sweep { display: none; }

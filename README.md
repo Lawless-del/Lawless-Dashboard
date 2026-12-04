@@ -98,9 +98,11 @@ For laptops and tablets (a Surface, say) that run warm. **Settings › Display �
 - **On battery** switches to low power only while the device is unplugged. Desktop PCs always count as plugged in.
 - **On** always uses low power.
 
-Low power keeps the background still, draws theme pack and weather effects 15 times a second with half as many flakes and drops (at the same speed), skips the glass blur behind menus and the looping radar sweep, and lets the scrolling lists move 15 times a second instead of 30.
+Low power keeps the background still, draws theme pack and weather effects 15 times a second with half as many flakes and drops (at the same speed), skips the glass blur behind menus and the looping radar sweep.
 
-Even with it off, the dashboard is built to go easy on the graphics chip: the soft background glow is drawn as a gradient instead of a live blur, everything that moves shares one 30 frames a second clock, and nothing draws while the night view is up.
+Even with it off, the dashboard is built to go easy on the graphics chip: the soft background glow is drawn as a gradient instead of a live blur, scrolling lists are moved by the graphics side at the screen's own refresh rate (no work for the page), theme effects share one 30 frames a second clock, and nothing draws while the night view is up.
+
+If Settings › Display shows a warning that graphics acceleration is off, Windows isn't letting the app use the graphics chip (an old or blocked graphics driver, or a Remote Desktop session). Then the CPU draws every frame and motion gets choppy on any app. Updating the graphics driver fixes it; Low power mode helps in the meantime.
 
 ## Night mode
 

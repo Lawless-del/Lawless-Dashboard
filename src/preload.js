@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('dashboard', {
   setFullscreen: (on) => ipcRenderer.invoke('window:fullscreen', on),
   isFullscreen: () => ipcRenderer.invoke('window:isFullscreen'),
   quit: () => ipcRenderer.invoke('app:quit'),
+  gpuStatus: () => ipcRenderer.invoke('app:gpu'),
   updateStatus: () => ipcRenderer.invoke('update:status'),
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   setAutoUpdate: (on) => ipcRenderer.invoke('update:setEnabled', on),

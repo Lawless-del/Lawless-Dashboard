@@ -352,7 +352,7 @@ window.Packs = (() => {
         return { name: n, fx, parts: [] };
       });
       refill(sf.layers);
-      sf.stop = window.Dashboard.tick((t, dt) => draw(sf, soft, t, dt), soft ? 10 : 30);
+      sf.stop = window.Dashboard.tick((t, dt) => draw(sf, soft, t, dt), soft ? 10 : 30, { decor: true });
     }
     if (!onResize) {
       onResize = () => { if (surfaces.soft) size(surfaces.soft, true); if (surfaces.sharp) size(surfaces.sharp, false); };

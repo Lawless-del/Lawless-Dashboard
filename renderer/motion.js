@@ -67,7 +67,7 @@ window.Motion = (() => {
     });
   }
 
-  Dashboard.tick(drift, 10);
+  Dashboard.tick(drift, 10, { decor: true });
   Dashboard.tick(equalizer, 30);
   return { ease, alternate };
 })();

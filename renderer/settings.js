@@ -432,6 +432,7 @@ window.Settings = (() => {
     panel.querySelector('[data-k="animatedBackground"]').checked = disp.animatedBackground !== false;
     const perf = disp.performance === 'low' || disp.performance === 'auto' ? disp.performance : 'full';
     panel.querySelectorAll('[data-perf]').forEach((b) => b.classList.toggle('on', b.dataset.perf === perf));
+    window.dashboard.gpuStatus?.().then((g) => { panel.querySelector('.st-gpu').hidden = !g || g.compositing; }).catch(() => {});
     const touch = disp.touchMode === true ? 'on' : disp.touchMode === false ? 'off' : 'auto';
     panel.querySelectorAll('[data-touch]').forEach((b) => b.classList.toggle('on', b.dataset.touch === touch));
     const night = nightSettings();
@@ -553,6 +554,7 @@ window.Settings = (() => {
           <div class="st-row"><span class="st-name">Low power mode</span>
             <span class="st-seg">${[['full', 'Off'], ['auto', 'On battery'], ['low', 'On']].map(([k, l]) => `<button data-perf="${k}">${l}</button>`).join('')}</span></div>
           <div class="muted st-note">Keeps the background still, draws theme effects at half the rate, and drops glass effects, so laptops and tablets run cooler.</div>
+          <div class="st-note st-gpu" hidden>Graphics acceleration is off on this PC (an old or blocked graphics driver, or Remote Desktop), so the CPU draws every frame and motion can be choppy. Low power mode helps; updating the graphics driver helps more.</div>
           <div class="st-row"><span class="st-name">Touch screen mode</span>
             <span class="st-seg">${[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']].map(([k, l]) => `<button data-touch="${k}">${l}</button>`).join('')}</span></div>
           <label class="st-row"><span class="st-name">Night mode</span><input type="checkbox" class="st-switch st-night-on"></label>
