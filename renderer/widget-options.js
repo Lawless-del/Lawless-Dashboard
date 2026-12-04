@@ -262,6 +262,20 @@ window.WidgetOptions = (() => {
       }
     },
 
+    f1(box, w, index) {
+      const o = w.options || {};
+      const show = o.show || 'last';
+      box.innerHTML = `<label class="st-row"><span class="st-name">Rotate between views</span><input type="checkbox" class="st-switch wo-f1-rot" ${o.rotate === false ? '' : 'checked'}></label>
+        <div class="st-row"><span class="st-name">Start on</span>
+          <span class="st-seg">${[['last', 'Last race'], ['drivers', 'Drivers'], ['teams', 'Teams']].map(([k, l]) => `<button data-f1show="${k}" class="${k === show ? 'on' : ''}">${l}</button>`).join('')}</span></div>
+        <div class="st-note">Race times show in this PC's time zone. Data from the free Jolpica F1 API.</div>`;
+      box.querySelector('.wo-f1-rot').onchange = (e) => save(index, { rotate: e.target.checked ? null : false });
+      box.querySelectorAll('[data-f1show]').forEach((b) => b.onclick = async () => {
+        await save(index, { show: b.dataset.f1show === 'last' ? null : b.dataset.f1show });
+        editors.f1(box, window.App.cfg.widgets[index], index);
+      });
+    },
+
     radar(box, w, index) {
       const z = Number(w.options?.zoom) || 7;
       box.innerHTML = `<div class="st-row"><span class="st-name">Map area</span>

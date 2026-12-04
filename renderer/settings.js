@@ -7,7 +7,7 @@ window.Settings = (() => {
 
   const NAMES = { clock: 'Clock', weather: 'Weather', stocks: 'Markets', lofi: 'Lofi Radio', worldradio: 'World Radio', solarwinds: 'Ticket Queue', flights: 'Flight Radar', sky: 'Space & Sky',
     sports: 'Sports', radar: 'Weather Radar', crypto: 'Crypto', gas: 'Gas Prices', photos: 'Photo Frame', spotify: 'Spotify', homeassistant: 'Home',
-    calendar: 'Calendar', network: 'Network', server: 'Server', verse: 'Verse of the Day', todo: 'Chores & To-do' };
+    calendar: 'Calendar', network: 'Network', server: 'Server', verse: 'Verse of the Day', todo: 'Chores & To-do', f1: 'Formula 1' };
   const widgetName = (w) => w.title || w.options?.title || D.widgets[w.type]?.title || NAMES[w.type] || w.type;
 
   function saveDisplay(changes) {
@@ -337,8 +337,13 @@ window.Settings = (() => {
     else if (v.model === 'downloading') note = `Downloading the speech model… ${v.progress}%`;
     else if (v.model === 'error') note = `<span class="bad">${D.esc(v.error)}</span> <button class="st-vc-retry ghost">Try again</button>`;
     else note = 'Listening for “Hey Dashboard”. The mic icon in the corner shows when it\'s on. Try: <i>night mode</i>, <i>wake up</i>, <i>show weather</i>, <i>hide markets</i>, <i>ocean theme</i>, <i>christmas theme</i>, <i>live weather</i>, <i>play music</i>, <i>next song</i>, <i>pause</i>, <i>bigger text</i>, <i>open settings</i>.';
+    const speakers = window.Briefing.voices();
+    const cur = window.App.cfg.voice?.speaker || '';
     box.innerHTML = `<label class="st-row"><span class="st-name">Voice control</span><input type="checkbox" class="st-switch st-vc-on" ${v.enabled ? 'checked' : ''}></label>
-      <div class="st-note">${note}</div>`;
+      <div class="st-note">${note}</div>
+      <div class="st-row"><span class="st-name">Weather briefing</span><button class="st-vc-brief ghost">Try it</button></div>
+      ${speakers.length ? `<div class="st-row"><span class="st-name">Speaking voice</span><select class="st-vc-speaker"><option value="">Automatic</option>${speakers.map((x) => `<option value="${D.esc(x.name)}" ${x.name === cur ? 'selected' : ''}>${D.esc(x.name.replace(/^Microsoft /, '').replace(/ - .*$/, ''))}</option>`).join('')}</select></div>` : '<div class="st-note">No Windows voices found, so the briefing shows on screen only.</div>'}
+      <div class="st-note">Say “Hey Dashboard, what's the weather” to hear the current weather and today's forecast. It uses the voices built into Windows, so nothing is sent anywhere.</div>`;
   }
 
   async function panelAction(fn, okText, rerender, refreshType) {
@@ -580,7 +585,10 @@ window.Settings = (() => {
       } else if (t.classList.contains('st-night-start')) updateNight({ start: t.value });
       else if (t.classList.contains('st-night-end')) updateNight({ end: t.value });
       else if (t.classList.contains('st-night-dim')) updateNight({ dim: Number(t.value) / 100 });
-      else if (t.classList.contains('st-vc-on')) {
+      else if (t.classList.contains('st-vc-speaker')) {
+        window.App.cfg.voice = { ...(window.App.cfg.voice || {}), speaker: t.value || undefined };
+        window.dashboard.saveConfig({ voice: { speaker: t.value || null } });
+      } else if (t.classList.contains('st-vc-on')) {
         window.dashboard.setVoice(t.checked).then((v) => {
           renderVoice(v);
           window.LayoutEditor.toast(t.checked ? (v.model === 'ready' ? 'Voice control on. Say “Hey Dashboard”…' : 'Voice control on. Downloading the speech model…') : 'Voice control off. The microphone is closed.');
@@ -664,6 +672,7 @@ window.Settings = (() => {
         else { b.dataset.sure = '1'; b.textContent = 'Tap again to exit'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Exit'; }, 4000); }
         return;
       }
+      if (e.target.closest('.st-vc-brief')) { setOpen(false); window.Briefing.speak().catch((err) => window.LayoutEditor.toast(String(err.message).replace(/^.*?Error: /, ''), true)); return; }
       if (e.target.closest('.st-vc-retry')) { window.dashboard.voiceRetry().then((v) => renderVoice(v)); return; }
       if (e.target.closest('.st-rm-pair-btn')) {
         window.dashboard.remotePair().then((r) => { remoteQr = r.qr; renderRemote(r); }).catch((err) => window.LayoutEditor.toast(err.message, true));

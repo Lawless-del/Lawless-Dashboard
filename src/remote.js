@@ -157,6 +157,7 @@ const ACTIONS = {
   night: (b) => (typeof b.enabled === 'boolean' ? { kind: 'night', enabled: b.enabled } : null),
   nightNow: () => ({ kind: 'nightNow' }),
   wake: () => ({ kind: 'wake' }),
+  briefing: () => ({ kind: 'briefing' }),
   reload: () => ({ kind: 'reload' }),
 };
 

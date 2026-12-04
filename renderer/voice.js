@@ -16,7 +16,7 @@ window.Voice = (() => {
     clock: ['clock'], weather: ['weather'], stocks: ['markets', 'stocks'], lofi: ['music', 'radio'], worldradio: ['world radio'],
     solarwinds: ['tickets'], flights: ['flights'], sky: ['sky'], sports: ['sports', 'scores'], radar: ['radar'], photos: ['photos', 'pictures'],
     crypto: ['crypto'], gas: ['gas prices'], spotify: ['spotify'], homeassistant: ['home'], calendar: ['calendar'], network: ['network'],
-    server: ['server'], verse: ['verse', 'bible verse'], todo: ['chores', 'to do list', 'list'],
+    server: ['server'], verse: ['verse', 'bible verse'], todo: ['chores', 'to do list', 'list'], f1: ['formula one', 'f one'],
   };
   const PRESET_WORDS = { midnight: 'midnight', aurora: 'aurora', sunset: 'sunset', ocean: 'ocean', ember: 'ember', grape: 'grape', mono: 'graphite', daylight: 'daylight' };
   const PACK_WORDS = { newyear: 'new year', christmas: 'christmas', valentines: 'valentine', stpatricks: 'saint patrick', july4: 'fourth of july', halloween: 'halloween', thanksgiving: 'thanksgiving', winter: 'winter', spring: 'spring', summer: 'summer', fall: 'fall' };
@@ -33,6 +33,10 @@ window.Voice = (() => {
       ['bigger text', { kind: 'scale', by: 0.1 }], ['smaller text', { kind: 'scale', by: -0.1 }],
       ['open settings', { kind: 'settings', on: true }], ['close settings', { kind: 'settings', on: false }],
       ['reload', { kind: 'reload' }], ['refresh', { kind: 'reload' }],
+      ["what's the weather", { kind: 'briefing' }], ['what is the weather', { kind: 'briefing' }], ["what's the weather like", { kind: 'briefing' }],
+      ["how's the weather", { kind: 'briefing' }], ['how is the weather', { kind: 'briefing' }], ['weather briefing', { kind: 'briefing' }],
+      ['weather report', { kind: 'briefing' }], ['give me the weather', { kind: 'briefing' }], ["today's forecast", { kind: 'briefing' }],
+      ['forecast', { kind: 'briefing' }], ['stop talking', { kind: 'hush' }], ['be quiet', { kind: 'hush' }],
       ['live weather', { kind: 'pack', value: 'live' }], ['live weather theme', { kind: 'pack', value: 'live' }],
       ['seasonal themes', { kind: 'pack', value: 'auto' }], ['theme packs on', { kind: 'pack', value: 'auto' }], ['theme packs off', { kind: 'pack', value: 'off' }],
     ];
@@ -47,11 +51,13 @@ window.Voice = (() => {
     return c;
   }
   const COMMANDS = commands();
-  const BY_PHRASE = new Map(COMMANDS);
+  // Same clean-up for commands and for what was heard ("what's" -> "whats").
+  const norm = (t) => String(t || '').toLowerCase().replace(/'/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const BY_PHRASE = new Map(COMMANDS.map(([p, a]) => [norm(p), a]));
 
   // "hey dashboard night mode" -> { wake: true, action } ; "night mode" -> { action } ; "hey dashboard" -> { wake: true }
   function parse(text) {
-    let t = ` ${String(text || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+    let t = ` ${norm(text)} `;
     let wake = false;
     const m = t.match(/ (hey |okay |ok )?dashboard /);
     if (m) { wake = true; t = t.slice(m.index + m[0].length - 1); }
@@ -100,6 +106,8 @@ window.Voice = (() => {
       }
       case 'settings': if (a.on) window.Settings.open(); else document.querySelector('.settings .st-close')?.click(); return a.on ? 'Settings' : 'Closed';
       case 'reload': setTimeout(() => location.reload(), 600); return 'Reloading';
+      case 'briefing': await window.Briefing.speak(); return 'Weather briefing';
+      case 'hush': window.Briefing.stop(); return 'Quiet';
       case 'theme': S().pickPreset(a.preset); return `${window.Themes.presets[a.preset].name} theme`;
       case 'pack': S().setPack(a.value); return a.value === 'live' ? 'Live weather' : a.value === 'off' ? 'Theme packs off' : a.value === 'auto' ? 'Seasonal themes' : `${window.Packs.list[a.value].name} theme`;
       case 'widget': {

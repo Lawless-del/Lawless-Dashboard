@@ -56,14 +56,18 @@ Things you can say:
 
 | Say | It does |
 | --- | --- |
+| what's the weather / weather briefing / weather report / forecast | Read the current weather and today's forecast aloud, with a card on screen |
+| stop talking / be quiet | Stop the briefing |
 | night mode / go to sleep / good night | Show the night clock now |
 | wake up / good morning | Wake the screen |
-| show weather / hide markets (any widget: clock, weather, markets, music, world radio, sports, radar, photos, crypto, gas prices, spotify, home, calendar, network, server, verse, chores...) | Turn a widget on or off |
+| show weather / hide markets (any widget: clock, weather, markets, music, world radio, sports, radar, photos, crypto, gas prices, spotify, home, calendar, network, server, verse, chores, formula one...) | Turn a widget on or off |
 | ocean theme / midnight theme / daylight theme ... | Switch theme |
 | christmas theme / halloween theme / live weather / seasonal themes / theme packs off | Theme packs |
 | play music / pause / next song / previous song | Spotify if it's playing, otherwise the Lofi radio |
 | bigger text / smaller text | Text size |
 | open settings / close settings / reload | |
+
+**Weather briefing:** it uses the voices built into Windows (only ones that run on this PC), so nothing is sent anywhere. Pick the voice or press **Try it** under Settings › Voice control. The phone remote has a Weather briefing button too, and that works even with voice control off.
 
 Privacy:
 
@@ -95,6 +99,16 @@ Turn on **Settings › Display › Night mode** and pick the hours (10 PM to 6 A
 - The clock moves a little each minute so the screen doesn't burn in.
 - **Try it** shows the night view right away.
 - Night mode doesn't stop automatic updates. They still install between 3 and 5 AM.
+
+## Formula 1
+
+Add the **Formula 1** widget in Settings › Widgets. It shows:
+
+- The next race with a countdown, and the next session (practice, sprint, qualifying) in your PC's time zone. During a session it shows LIVE.
+- **Last race** results, **Drivers** and **Teams** standings, with team colors. Tap a tab to switch; it also rotates every 15 seconds (turn that off, or pick the starting view, under the widget's Options).
+- After the last race of the year, it counts down to next season's opener.
+
+Data comes from the free [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (the successor to Ergast), with no key needed. It's cached so the dashboard stays well under the API's limits.
 
 ## Chores and to-do lists
 
@@ -352,6 +366,7 @@ src/updater.js       Auto-update from GitHub Releases
 src/remote.js        Phone remote server (local network, pairing)
 src/todo.js          Chores and to-do lists (local file + Home Assistant)
 src/voice.js         Voice control: on/off, speech model download, hidden listener window
+src/f1.js            Formula 1 data (Jolpica F1 API)
 src/voice-preload.js Bridge for the listener window (phrases in, words out)
 src/remote-page/     The page the phone opens
 src/preload.js       Safe bridge between the page and the main process
@@ -364,6 +379,7 @@ renderer/widget-options.js  Per-widget options in Settings
 renderer/themes.js   Color themes
 renderer/packs.js    Theme packs (holidays, seasons, live weather) and their effects
 renderer/voice.js    Voice commands: "Hey Dashboard" and what each phrase does
+renderer/briefing.js Spoken weather briefing
 renderer/voice-listener.*  The hidden window that listens (Vosk, offline)
 config.example.json  Template for config.json
 ```

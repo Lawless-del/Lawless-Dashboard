@@ -43,6 +43,8 @@ window.Remote = (() => {
       toast(a.enabled ? 'Night mode on' : 'Night mode off');
     } else if (a.kind === 'nightNow') {
       window.Night.preview();
+    } else if (a.kind === 'briefing') {
+      await window.Briefing.speak();
     } else if (a.kind === 'wake') {
       window.Night.wake();
     } else if (a.kind === 'reload') {

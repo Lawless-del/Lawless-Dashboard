@@ -118,6 +118,13 @@ async function weather(opts) {
       sunrise: localTime(d.sunrise?.[0], json.utc_offset_seconds),
       sunset: localTime(d.sunset?.[0], json.utc_offset_seconds),
     },
+    // Today, for the spoken weather briefing.
+    today: {
+      code: d.weather_code[0],
+      high: d.temperature_2m_max[0],
+      low: d.temperature_2m_min[0],
+      precip: d.precipitation_probability_max?.[0] ?? null,
+    },
     daily: d.time.map((date, i) => ({
       date,
       code: d.weather_code[i],
@@ -290,6 +297,7 @@ const calendarImpl = require('./calendar');
 const networkImpl = require('./network');
 const portainerImpl = require('./portainer');
 const verseImpl = require('./verse');
+const f1Impl = require('./f1');
 
 const helpers = { resolvePlace, getJson };
 const sports = (opts, secrets) => extras.sports(opts, secrets, helpers);
@@ -303,11 +311,12 @@ const calendar = (opts) => calendarImpl.calendar(opts);
 const network = (opts) => networkImpl.network(opts);
 const server = () => portainerImpl.server();
 const verse = (opts) => verseImpl.verse(opts);
+const f1 = (opts, secrets) => f1Impl.f1(opts, secrets, helpers);
 const sportsTeams = (league) => extras.sportsTeams(league, helpers);
 const cryptoSearch = (q) => extras.cryptoSearch(q, helpers);
 
 module.exports = {
   weather, stocks, solarwinds, lofi, worldradio, flights, sky, sports, radar, crypto, gas, photos, spotify, homeassistant,
-  calendar, network, server, verse,
+  calendar, network, server, verse, f1,
   searchPlaces, sportsTeams, cryptoSearch,
 };

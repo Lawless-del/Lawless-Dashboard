@@ -846,3 +846,42 @@ html, body { transition: background-color 2s ease; }
 .voice-pill[data-mode="error"] { color: var(--down); }
 body.night .voice-pill { opacity: .25; z-index: 95; }
 body.night .voice-pill[data-mode="awake"], body.night .voice-pill[data-mode="done"] { opacity: 1; }
+
+/* Formula 1 */
+.f1 { display: flex; flex-direction: column; gap: .55rem; height: 100%; min-height: 0; }
+.f1-next { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6em .8em; border-radius: .9rem;
+  background: linear-gradient(135deg, color-mix(in srgb, #e10600 22%, transparent), var(--faint)); border: 1px solid var(--card-border); flex-shrink: 0; }
+.f1-next.live { border-color: #e10600; }
+.f1-round { font-size: .78em; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.f1-name { font-size: 1.15em; font-weight: 600; line-height: 1.2; }
+.f1-count { text-align: right; flex-shrink: 0; }
+.f1-count b { display: block; font-size: 1.5em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.f1-next.live .f1-count b { color: #ff3b30; animation: livePulse 1.4s ease-in-out infinite; }
+.f1-count span { font-size: .78em; color: var(--muted); }
+.f1-tabs { display: flex; gap: .4rem; flex-shrink: 0; }
+.f1-tabs button { font: inherit; font-size: .82em; padding: .28em .85em; border-radius: 2em; border: 1px solid var(--card-border); background: var(--faint); color: var(--muted); cursor: pointer; }
+.f1-tabs button.on { color: var(--text); border-color: #e10600; background: color-mix(in srgb, #e10600 16%, transparent); }
+.f1-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.f1-cap { font-size: .75em; color: var(--muted); margin: 0 0 .25em; }
+.f1-row { display: flex; align-items: center; gap: .6em; padding: .3em 0; border-bottom: 1px solid var(--card-border); font-variant-numeric: tabular-nums; }
+.f1-row:last-child { border-bottom: 0; }
+.f1-pos { width: 1.6em; text-align: right; color: var(--muted); }
+.f1-row.podium .f1-pos { color: var(--text); font-weight: 600; }
+.f1-bar { width: .25em; height: 1.1em; border-radius: .2em; flex-shrink: 0; }
+.f1-who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.f1-val { color: var(--muted); white-space: nowrap; }
+.f1-val small { font-size: .75em; }
+.f1-fl { color: #c084fc; }
+body.touch .f1-tabs button { padding: .5em 1.1em; }
+
+/* Weather briefing card */
+.briefing { position: fixed; z-index: 96; left: 50%; bottom: 2.2rem; transform: translate(-50%, 1.5rem); opacity: 0; pointer-events: none;
+  display: flex; gap: 1.1rem; align-items: center; width: min(46rem, 88vw); padding: 1.1rem 1.4rem; border-radius: 1.4rem;
+  background: rgba(10, 14, 22, .82); border: 1px solid var(--card-border); backdrop-filter: blur(18px); box-shadow: 0 20px 60px rgba(0,0,0,.45);
+  transition: opacity .35s ease, transform .35s ease; }
+.briefing.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.briefing .bf-icon { font-size: 3.2rem; line-height: 1; }
+.briefing .bf-head { color: var(--muted); margin-bottom: .25rem; }
+.briefing .bf-head b { color: var(--text); font-size: 1.5rem; margin-right: .4rem; }
+.briefing .bf-text { font-size: 1.05rem; line-height: 1.45; }
+body.theme-light .briefing { background: rgba(255,255,255,.9); }

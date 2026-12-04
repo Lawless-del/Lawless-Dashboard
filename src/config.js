@@ -134,6 +134,11 @@ function savePatch(patch) {
     raw.voice = raw.voice || {};
     if (patch.voice.enabled) raw.voice.enabled = true; else delete raw.voice.enabled;
   }
+  // The Windows voice that reads the weather briefing (null = automatic).
+  if (patch.voice && 'speaker' in patch.voice) {
+    raw.voice = raw.voice || {};
+    if (typeof patch.voice.speaker === 'string' && patch.voice.speaker) raw.voice.speaker = patch.voice.speaker.slice(0, 120); else delete raw.voice.speaker;
+  }
   if (patch.remote && typeof patch.remote.enabled === 'boolean') {
     raw.remote = raw.remote || {};
     if (patch.remote.enabled) raw.remote.enabled = true; else delete raw.remote.enabled;
