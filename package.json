@@ -1,6 +1,6 @@
 {
   "name": "lawless-dashboard",
-  "version": "1.17.1",
+  "version": "1.17.2",
   "updateRepo": "Lawless-del/Lawless-Dashboard",
   "description": "A config-driven TV dashboard desktop app: weather, stocks, radio, flight radar, space & sky, and SolarWinds tickets.",
   "main": "src/main.js",

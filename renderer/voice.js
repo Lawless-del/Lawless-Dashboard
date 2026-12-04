@@ -59,11 +59,38 @@ window.Voice = (() => {
   function parse(text) {
     let t = ` ${norm(text)} `;
     let wake = false;
+    let hey = false;
     const m = t.match(/ (hey |okay |ok )?dashboard /);
-    if (m) { wake = true; t = t.slice(m.index + m[0].length - 1); }
+    if (m) { wake = true; hey = !!m[1]; t = t.slice(m.index + m[0].length - 1); }
     const phrase = t.trim();
-    return { wake, phrase, action: BY_PHRASE.get(phrase) || null };
+    return { wake, hey, phrase, action: BY_PHRASE.get(phrase) || null };
   }
+
+  // ---- Telling speech from music ----
+  // The recognizer only knows our phrases, so music or TV gets squeezed into the closest one, often "dashboard".
+  // Each word comes with how sure the recognizer is (0-1) and how long it lasted, so a wake word only counts
+  // when it was clear and long enough to be spoken. While the dashboard itself is playing music the bar is higher.
+  const MIN_WAKE_SEC = 0.3;
+  function musicPlaying() {
+    return !!document.querySelector('.widget.lofi.playing, .widget.worldradio.playing, .widget.spotify .spf.playing');
+  }
+  function check(r, words) {
+    if (!Array.isArray(words) || !words.length) return true; // older listener without word details
+    const loud = musicPlaying();
+    if (r.wake) {
+      const i = words.findIndex((w) => w.word === 'dashboard');
+      const d = words[i];
+      if (!d || d.end - d.start < MIN_WAKE_SEC) return false;
+      // "Hey Dashboard" on its own (then a pause) is the easiest thing for music to fake, so it needs the most.
+      const need = (r.action ? 0.9 : r.hey ? 0.93 : 0.97) + (loud ? 0.04 : 0);
+      if (d.conf < Math.min(need, 0.99)) return false;
+      if (r.hey && words[i - 1] && words[i - 1].conf < 0.6) return false;
+      const rest = words.slice(i + 1);
+      return !r.action || !rest.length || avg(rest) >= (loud ? 0.8 : 0.7);
+    }
+    return avg(words) >= (loud ? 0.85 : 0.75); // a command right after the wake word, without saying it again
+  }
+  const avg = (ws) => ws.reduce((n, w) => n + w.conf, 0) / ws.length;
 
   function grammar() {
     const phrases = new Set(['hey dashboard', 'dashboard', '[unk]']);
@@ -140,19 +167,21 @@ window.Voice = (() => {
     if (ms) pillTimer = setTimeout(() => show(Date.now() < awakeUntil ? 'awake' : 'idle', Date.now() < awakeUntil ? 'Listening…' : ''), ms);
   }
 
-  async function heard(text) {
+  async function heard(text, words) {
     const r = parse(text);
     const awake = Date.now() < awakeUntil;
     if (!r.wake && !awake) return; // not talking to the dashboard
+    if (!r.wake && !r.action) return; // background noise while waiting for a command: keep waiting, don't restart the wait
+    if (!check(r, words)) return; // most likely music or TV, not someone talking to it
     if (r.action) {
       awakeUntil = 0;
       let msg = '';
       try { msg = await run(r.action); } catch (e) { msg = String(e.message || e); }
       show('done', `“${r.phrase}” · ${msg}`, 3500);
-    } else if (r.wake && !r.phrase) {
+    } else if (!r.phrase) {
       awakeUntil = Date.now() + WAKE_MS;
       show('awake', 'Listening…', WAKE_MS);
-    } else if (r.phrase && r.phrase !== '[unk]' && r.phrase !== 'unk') {
+    } else if (r.phrase !== 'unk') {
       awakeUntil = Date.now() + WAKE_MS;
       show('awake', "Didn't catch that. Try again…", WAKE_MS);
     }
@@ -180,12 +209,11 @@ window.Voice = (() => {
     window.dashboard.setVoiceGrammar(grammar());
     window.dashboard.onVoiceChanged(apply);
     window.dashboard.onVoiceState(onState);
-    window.dashboard.onVoiceHeard((m) => {
-      if (m.final) heard(m.text);
-      else if (/dashboard/.test(m.text) && state === 'idle') show('awake', 'Listening…', WAKE_MS);
-    });
+    // Only finished phrases count. Half-heard ones used to light up "Listening…" whenever music sounded a bit
+    // like "dashboard", without the dashboard actually waiting for a command.
+    window.dashboard.onVoiceHeard((m) => { if (m.final) heard(m.text, m.words); });
     window.dashboard.voiceStatus().then(apply).catch(() => {});
   }
 
-  return { init, apply, parse, run, heard, grammar, isOn: () => listening, _commands: COMMANDS };
+  return { init, apply, parse, check, run, heard, grammar, isOn: () => listening, _commands: COMMANDS };
 })();
