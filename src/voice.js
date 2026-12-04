@@ -139,7 +139,12 @@ function initIpc(ipcMain) {
   ipcMain.handle('voiceListener:grammar', (e) => (isListener(e.sender) ? waitGrammar() : null));
   ipcMain.on('voiceListener:heard', (e, m) => {
     if (!isListener(e.sender) || !m || typeof m.text !== 'string') return;
-    toDashboard('voice:heard', { text: m.text.slice(0, 200), final: !!m.final });
+    // Each word with how sure the recognizer is (0-1) and when it was said (seconds), checked and trimmed.
+    const num = (v) => (Number.isFinite(v) ? v : 0);
+    const words = (Array.isArray(m.words) ? m.words : []).slice(0, 40)
+      .filter((w) => w && typeof w.word === 'string')
+      .map((w) => ({ word: w.word.slice(0, 40), conf: num(w.conf), start: num(w.start), end: num(w.end) }));
+    toDashboard('voice:heard', { text: m.text.slice(0, 200), final: !!m.final, words });
   });
   ipcMain.on('voiceListener:state', (e, m) => {
     if (!isListener(e.sender) || !m || typeof m.state !== 'string') return;

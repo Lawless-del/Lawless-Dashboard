@@ -4,6 +4,6 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('listener', {
   grammar: () => ipcRenderer.invoke('voiceListener:grammar'),
-  heard: (text, final) => ipcRenderer.send('voiceListener:heard', { text: String(text), final: !!final }),
+  heard: (text, final, words) => ipcRenderer.send('voiceListener:heard', { text: String(text), final: !!final, words: Array.isArray(words) ? words : [] }),
   state: (state, message) => ipcRenderer.send('voiceListener:state', { state, message: message || '' }),
 });

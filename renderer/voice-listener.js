@@ -8,11 +8,14 @@
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
     const ctx = new AudioContext();
     const recognizer = new model.KaldiRecognizer(ctx.sampleRate, grammar && grammar !== '[]' ? grammar : undefined);
-    recognizer.on('result', (m) => { const t = m.result?.text; if (t) listener.heard(t, true); });
-    let lastPartial = '';
-    recognizer.on('partialresult', (m) => {
-      const p = m.result?.partial || '';
-      if (p && p !== lastPartial) { lastPartial = p; listener.heard(p, false); }
+    // Ask for each word's confidence and timing, so the dashboard can tell a clearly spoken "Dashboard" from
+    // music or TV that the recognizer squeezed into the closest phrase it knows.
+    recognizer.setWords(true);
+    recognizer.on('result', (m) => {
+      const t = m.result?.text;
+      if (!t) return;
+      const words = (m.result.result || []).map((w) => ({ word: w.word, conf: w.conf, start: w.start, end: w.end }));
+      listener.heard(t, true, words);
     });
     const source = ctx.createMediaStreamSource(stream);
     const node = ctx.createScriptProcessor(4096, 1, 1);

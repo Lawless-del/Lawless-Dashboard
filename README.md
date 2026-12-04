@@ -80,6 +80,8 @@ The dashboard works on a touch screen, such as a Surface mounted on a wall. Turn
 
 Turn on **Settings › Voice control**, then say **"Hey Dashboard"** and a command. You can say it in one breath ("Hey Dashboard, night mode") or pause after "Hey Dashboard" until the mic icon lights up.
 
+It only reacts to a clearly spoken "Hey Dashboard", so music, TV or the dashboard's own radio shouldn't wake it. If it ever misses you while music is loud, say the wake phrase and the command in one breath ("Hey Dashboard, pause"), which it trusts more than "Hey Dashboard" on its own.
+
 Things you can say:
 
 | Say | It does |
