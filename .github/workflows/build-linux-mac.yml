@@ -33,12 +33,12 @@ jobs:
             files: dist/*.dmg dist/*-mac-*.zip
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # On a release, build exactly the tagged code.
           ref: ${{ github.event.release.tag_name || github.ref }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
@@ -71,8 +71,13 @@ jobs:
 
       - name: Keep as a download (manual runs and pull requests)
         if: github.event_name != 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: lawless-dashboard-${{ runner.os }}
-          path: ${{ matrix.files }}
+          # One pattern per line (a space-separated list matches nothing). Patterns with no files are skipped.
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.dmg
+            dist/*-mac-*.zip
           retention-days: 14
