@@ -92,21 +92,35 @@ function localSubnet() {
   return null;
 }
 
+const MAC = process.platform === 'darwin';
 function pingHost(ip) {
-  const args = WIN ? ['-n', '1', '-w', '500', ip] : ['-c', '1', '-W', '1', ip];
-  return run('ping', args, 2500).then((out) => (WIN ? /TTL=/i.test(out) : / 0% packet loss/.test(out)));
+  // The wait is in milliseconds on Windows and macOS, in seconds on Linux.
+  const args = WIN ? ['-n', '1', '-w', '500', ip] : MAC ? ['-c', '1', '-W', '500', ip] : ['-c', '1', '-W', '1', ip];
+  // Windows prints "TTL=" for a reply; Linux and macOS print "1 received" / "1 packets received".
+  return run('ping', args, 2500).then((out) => (WIN ? /TTL=/i.test(out) : /\b1 (packets )?received/.test(out)));
 }
 
-// ARP table: ip -> mac
+// ARP table: ip -> mac. Windows and macOS have "arp -a"; newer Linux often only has "ip neigh" (or /proc/net/arp).
+async function arpText() {
+  if (WIN || MAC) return run('arp', ['-a'], 5000);
+  const out = await run('ip', ['neigh'], 5000);
+  if (out) return out;
+  try { return require('fs').readFileSync('/proc/net/arp', 'utf8'); } catch { return ''; }
+}
+
 async function arpTable() {
-  const out = await run('arp', ['-a'], 5000);
+  const out = await arpText();
   const map = new Map();
   for (const line of out.split(/\r?\n/)) {
     const ip = /(\d+\.\d+\.\d+\.\d+)/.exec(line)?.[1];
-    const mac = /([0-9a-f]{2}[:-]){5}[0-9a-f]{2}/i.exec(line)?.[0];
-    if (!ip || !mac || /ff[:-]ff[:-]ff/i.test(mac) || /^01[:-]00[:-]5e/i.test(mac)) continue;
+    // macOS leaves out leading zeros (a:b:c:1:2:3), so allow 1 or 2 digits and pad them.
+    let mac = /\b([0-9a-f]{1,2}[:-]){5}[0-9a-f]{1,2}\b/i.exec(line)?.[0];
+    if (!ip || !mac) continue;
+    mac = mac.toLowerCase().split(/[:-]/).map((b) => b.padStart(2, '0')).join(':');
+    if (/^ff:ff:ff/.test(mac) || /^01:00:5e/.test(mac) || mac === '00:00:00:00:00:00') continue;
     if (WIN && /static/i.test(line)) continue;
-    map.set(ip, mac.toLowerCase().replace(/-/g, ':'));
+    if (/FAILED|INCOMPLETE/.test(line)) continue;
+    map.set(ip, mac);
   }
   return map;
 }

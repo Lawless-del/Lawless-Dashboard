@@ -1,0 +1,83 @@
+# Builds the Linux and Mac versions on GitHub's own Linux and Mac machines and attaches them to the release.
+# The Windows .exe and .zip are still built on the PC and uploaded with `gh release create` as before;
+# publishing that release starts this workflow, which adds the Linux and Mac files a few minutes later.
+# It can also be run by hand (Actions tab > Build Linux and Mac > Run workflow) to get test builds as downloads,
+# and it runs on pull requests that change the build setup, to catch a broken build before a release.
+name: Build Linux and Mac
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - build/**
+      - .github/workflows/build-linux-mac.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: --linux
+            files: dist/*.AppImage dist/*.deb
+          - os: macos-latest
+            target: --mac
+            files: dist/*.dmg dist/*-mac-*.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # On a release, build exactly the tagged code.
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check the tag matches package.json
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          tag="${{ github.event.release.tag_name }}"
+          ver="$(node -p "require('./package.json').version")"
+          if [ "${tag#v}" != "$ver" ]; then
+            echo "::error::Release tag $tag doesn't match package.json version $ver"
+            exit 1
+          fi
+
+      - name: Build
+        run: npx electron-builder ${{ matrix.target }} --publish never
+        env:
+          # No Apple Developer certificate: the Mac app gets an ad-hoc signature instead (build/after-pack.js).
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" ${{ matrix.files }} --clobber --repo "${{ github.repository }}"
+
+      - name: Keep as a download (manual runs and pull requests)
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v5
+        with:
+          name: lawless-dashboard-${{ runner.os }}
+          # One pattern per line (a space-separated list matches nothing). Patterns with no files are skipped.
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.dmg
+            dist/*-mac-*.zip
+          retention-days: 14

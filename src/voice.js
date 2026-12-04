@@ -75,8 +75,20 @@ function setEnabled(on) {
 }
 
 // Open the listener when voice control is on and the model is ready; close it (and the mic) otherwise.
+let askingMac = false;
 function sync() {
   const want = enabled() && hasModel();
+  // macOS asks the person once before any app can use the microphone. Ask first, then open the listener.
+  if (want && !listener && process.platform === 'darwin') {
+    const { systemPreferences } = require('electron');
+    if (systemPreferences.getMediaAccessStatus('microphone') === 'not-determined') {
+      if (!askingMac) {
+        askingMac = true;
+        systemPreferences.askForMediaAccess('microphone').catch(() => false).then(() => { askingMac = false; sync(); });
+      }
+      return;
+    }
+  }
   if (want && !listener) {
     const { BrowserWindow } = require('electron');
     listener = new BrowserWindow({

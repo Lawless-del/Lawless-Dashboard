@@ -22,7 +22,9 @@
     listener.state('listening');
   } catch (e) {
     const name = `${e.name || ''} ${e.message || e}`;
-    const msg = /Permission|NotAllowed/i.test(name) ? 'The microphone is blocked. Allow it in Windows Settings › Privacy › Microphone.'
+    const msg = /Permission|NotAllowed/i.test(name) ? (navigator.userAgent.includes('Mac') ? 'The microphone is blocked. Allow Lawless Dashboard in System Settings › Privacy & Security › Microphone.'
+      : navigator.userAgent.includes('Windows') ? 'The microphone is blocked. Allow it in Windows Settings › Privacy › Microphone.'
+      : 'The microphone is blocked or in use. Check your sound settings.')
       : /NotFound/i.test(name) ? 'No microphone found.' : `Voice control couldn't start (${String(e.message || e).slice(0, 120)})`;
     listener.state('error', msg);
   }

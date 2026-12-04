@@ -2,7 +2,8 @@
 // The portable .exe checks for a newer release when it starts (and every 6 hours while it runs),
 // downloads the new portable .exe next to itself, then closes, swaps the files (with a small helper) and restarts. Updates found while
 // running are installed overnight (3 to 5 AM) so the TV isn't interrupted, or right away from Settings.
-// Other builds (the zip, or running from source) only show that an update is available.
+// On Linux the AppImage updates itself the same way (Linux lets a running file be replaced, so no helper is needed).
+// Other builds (the Windows zip, the Linux .deb, the Mac app, or running from source) only show that an update is available.
 // No token is used: the releases must be in a public repo (package.json "updateRepo", or updates.repo in config.json).
 
 const { app } = require('electron');
@@ -24,7 +25,12 @@ function settings() {
   };
 }
 
-const portableExe = () => process.env.PORTABLE_EXECUTABLE_FILE || null;
+const LINUX = process.platform === 'linux';
+// The file that updates itself: the Windows portable .exe, or the Linux AppImage. Null for every other build.
+const portableExe = () => (LINUX ? process.env.APPIMAGE : process.env.PORTABLE_EXECUTABLE_FILE) || null;
+// The release file that replaces it.
+const assetPattern = () => (LINUX ? (process.arch === 'arm64' ? /(arm64|aarch64)\.AppImage$/i : /(x64|x86_64)\.AppImage$/i) : /portable\.exe$/i);
+const updateExt = () => (LINUX ? 'AppImage' : 'exe');
 
 function parse(v) {
   const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(v || ''));
@@ -101,10 +107,32 @@ else { Start-Process -FilePath $New -WorkingDirectory (Split-Path -LiteralPath $
 Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
 `;
 
+// Linux: the running AppImage can simply be replaced (the old one keeps running from its open copy until it exits),
+// then the new one is started and this one exits.
+function installAppImage(exe, file) {
+  fs.chmodSync(file, 0o755);
+  fs.renameSync(file, exe);
+  const env = { ...process.env };
+  for (const k of ['APPIMAGE', 'APPDIR', 'ARGV0', 'OWD']) delete env[k]; // the new AppImage sets its own
+  spawn(exe, [], { detached: true, stdio: 'ignore', cwd: path.dirname(exe), env }).unref();
+}
+
 function install() {
   const exe = portableExe();
   const file = state.ready;
   if (!exe || !file || !fs.existsSync(file)) return false;
+  if (LINUX) {
+    try {
+      installAppImage(exe, file);
+    } catch (err) {
+      update({ status: 'error', error: `Couldn't install the update (${err.code || err.message}). The new version was saved as ${path.basename(file)}.` });
+      return false;
+    }
+    update({ status: 'restarting' });
+    // Exit right away so the phone remote's port is free before the new copy starts (it takes a few seconds to open).
+    setTimeout(() => app.exit(0), 300);
+    return true;
+  }
   try {
     const script = path.join(app.getPath('temp'), `lawless-dashboard-update-${Date.now()}.ps1`);
     fs.writeFileSync(script, HELPER);
@@ -134,13 +162,13 @@ async function check({ manual = false, atLaunch = false } = {}) {
     const rel = await latestRelease(s.repo);
     const latest = (rel.tag_name || rel.name || '').replace(/^v/i, '');
     const exe = portableExe();
-    const asset = (rel.assets || []).find((a) => /portable\.exe$/i.test(a.name));
+    const asset = (rel.assets || []).find((a) => assetPattern().test(a.name));
     update({ latest, checkedAt: Date.now(), url: rel.html_url, canInstall: !!(exe && asset) });
     if (!newer(latest, app.getVersion())) { update({ status: 'current' }); return status(); }
     if (!exe || !asset) { update({ status: 'available' }); return status(); }
     if (!state.ready || !state.ready.includes(latest)) {
       update({ status: 'downloading', progress: 0 });
-      const dest = path.join(path.dirname(exe), `Lawless-Dashboard-${latest}-update.exe`);
+      const dest = path.join(path.dirname(exe), `Lawless-Dashboard-${latest}-update.${updateExt()}`);
       state.ready = await download(asset, dest);
     }
     const hour = new Date().getHours();
@@ -164,7 +192,7 @@ function init(config, notify) {
     try {
       const dir = path.dirname(exe);
       for (const f of fs.readdirSync(dir)) {
-        if (/^Lawless-Dashboard-.*-update\.exe(\.part)?$/i.test(f) && !f.includes(app.getVersion())) fs.rm(path.join(dir, f), { force: true }, () => {});
+        if (/^Lawless-Dashboard-.*-update\.(exe|AppImage)(\.part)?$/i.test(f) && !f.includes(app.getVersion())) fs.rm(path.join(dir, f), { force: true }, () => {});
       }
     } catch { /* ignore */ }
   }
