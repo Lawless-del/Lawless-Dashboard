@@ -1,6 +1,6 @@
 // Auto-update from GitHub Releases.
 // The portable .exe checks for a newer release when it starts (and every 6 hours while it runs),
-// downloads the new portable .exe next to itself, swaps the files and restarts. Updates found while
+// downloads the new portable .exe next to itself, then closes, swaps the files (with a small helper) and restarts. Updates found while
 // running are installed overnight (3 to 5 AM) so the TV isn't interrupted, or right away from Settings.
 // Other builds (the zip, or running from source) only show that an update is available.
 // No token is used: the releases must be in a public repo (package.json "updateRepo", or updates.repo in config.json).
@@ -85,24 +85,39 @@ async function download(asset, dest) {
   return dest;
 }
 
-// Swap the running .exe for the new one and start it. Windows lets a running .exe be renamed, not deleted.
+// Swap the running .exe for the new one and start it.
+// The portable .exe is a small launcher that unpacks the app and waits for it, so while the dashboard runs
+// Windows keeps the file locked (EBUSY). So a small PowerShell helper does the swap: it waits for the app
+// and its launcher to close, replaces the file (retrying for a minute in case antivirus still has it open),
+// and starts the new version. If the file still can't be replaced, it starts the downloaded copy instead.
+const HELPER = `param([string]$Exe, [string]$New, [string]$Pids)
+foreach ($p in ($Pids -split ',' | Where-Object { $_ })) { try { Wait-Process -Id $p -Timeout 30 -ErrorAction Stop } catch {} }
+$ok = $false
+for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
+  try { Move-Item -LiteralPath $New -Destination $Exe -Force -ErrorAction Stop; $ok = $true } catch { Start-Sleep -Seconds 1 }
+}
+if ($ok) { Start-Process -FilePath $Exe -WorkingDirectory (Split-Path -LiteralPath $Exe) }
+else { Start-Process -FilePath $New -WorkingDirectory (Split-Path -LiteralPath $New) }
+Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+`;
+
 function install() {
   const exe = portableExe();
   const file = state.ready;
   if (!exe || !file || !fs.existsSync(file)) return false;
-  const old = `${exe}.old`;
   try {
-    fs.rmSync(old, { force: true });
-    fs.renameSync(exe, old);
-    fs.renameSync(file, exe);
+    const script = path.join(app.getPath('temp'), `lawless-dashboard-update-${Date.now()}.ps1`);
+    fs.writeFileSync(script, HELPER);
+    // The app itself and the portable launcher that started it (its parent).
+    const pids = [process.pid, process.ppid].filter(Boolean).join(',');
+    const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    spawn(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
+      '-File', script, '-Exe', exe, '-New', file, '-Pids', pids], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   } catch (err) {
-    // Put things back if the swap fails part way.
-    try { if (!fs.existsSync(exe) && fs.existsSync(old)) fs.renameSync(old, exe); } catch { /* ignore */ }
-    update({ status: 'error', error: `Couldn't replace the app file (${err.code || err.message}). The new version was saved as ${path.basename(file)}.` });
+    update({ status: 'error', error: `Couldn't start the update (${err.code || err.message}). The new version was saved as ${path.basename(file)}.` });
     return false;
   }
   update({ status: 'restarting' });
-  spawn(exe, [], { detached: true, stdio: 'ignore', cwd: path.dirname(exe) }).unref();
   setTimeout(() => app.exit(0), 300);
   return true;
 }
