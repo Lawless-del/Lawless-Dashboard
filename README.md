@@ -6,13 +6,35 @@ A fullscreen desktop dashboard built to run on a PC and show on a TV. It comes w
 
 ## Download (no setup)
 
-Get `Lawless-Dashboard-<version>-portable.exe` from the [latest release](../../releases/latest) and run it. Nothing to install.
-Press **Ctrl+,** to open its `config.json`, edit, and save. The packaged app keeps that file in `%APPDATA%\lawless-dashboard\`.
+Get the file for your computer from the [latest release](../../releases/latest):
 
-## Quick start from source (Windows)
+| Computer | File | How to start it |
+| --- | --- | --- |
+| Windows | `Lawless-Dashboard-<version>-portable.exe` | Run it. Nothing to install. |
+| Linux | `Lawless-Dashboard-<version>-linux-x86_64.AppImage` | Make it executable (`chmod +x`, or Properties › Allow executing) and run it. Updates itself, like the Windows .exe. |
+| Linux (Debian, Ubuntu, Mint) | `Lawless-Dashboard-<version>-linux-amd64.deb` | `sudo apt install ./Lawless-Dashboard-<version>-linux-amd64.deb`, then open it from the app menu. |
+| Mac with Apple chip (M1 and later) | `Lawless-Dashboard-<version>-mac-arm64.dmg` | Open it and drag the app to Applications. See the note below for the first start. |
+| Mac with Intel chip | `Lawless-Dashboard-<version>-mac-x64.dmg` | Same as above. |
+
+On Ubuntu, the .deb is the easiest. If the AppImage won't start there, install FUSE 2 (`sudo apt install libfuse2t64` on Ubuntu 24.04, `libfuse2` on older ones); on Ubuntu 24.04 and newer it may also need to be started with `--no-sandbox`.
+
+Press **Ctrl+,** (**Cmd+,** on a Mac) to open its `config.json`, edit, and save. The packaged app keeps that file in:
+
+- Windows: `%APPDATA%\lawless-dashboard\`
+- Linux: `~/.config/lawless-dashboard/`
+- Mac: `~/Library/Application Support/lawless-dashboard/`
+
+**First start on a Mac.** The Mac app isn't signed with a paid Apple Developer certificate, so macOS (Gatekeeper) says it "can't be checked for malicious software" and won't open it with a double-click the first time. To allow it once:
+
+1. Double-click the app and press **Done** (or **OK**) on the warning.
+2. Open **System Settings › Privacy & Security**, scroll down to the note about Lawless Dashboard, and press **Open Anyway**, then enter your password.
+
+After that it opens normally. (On macOS 14 and older you can instead right-click the app, choose **Open**, then **Open**.) If it says the app "is damaged", run `xattr -cr "/Applications/Lawless Dashboard.app"` in Terminal once. The Mac app doesn't update itself: when Settings › Updates says there's a new version, download the new .dmg and drag it over the old one.
+
+## Quick start from source
 
 1. Install [Node.js](https://nodejs.org) (LTS version).
-2. Double-click `start-dashboard.bat`. The first run installs dependencies and creates `config.json` from `config.example.json`.
+2. Windows: double-click `start-dashboard.bat`. Linux or Mac: run `./start-dashboard.sh` in a terminal. The first run installs dependencies and creates `config.json` from `config.example.json`.
 3. Edit `config.json` and save. The dashboard updates right away.
 
 Or from a terminal: `npm install` then `npm start`.
@@ -28,13 +50,19 @@ Or from a terminal: `npm install` then `npm start`.
 | F5 or Ctrl+R | Reload |
 | Ctrl+Q | Quit |
 | Ctrl+, | Open config.json in your text editor |
+
+On a Mac, Cmd works in place of Ctrl. Some Mac keyboards need **fn** held for F5, F11 and F12.
 | F12 | Developer tools (to see errors) |
 
 ### Show it on the TV
 
 Open Settings (press **S**) and pick your TV under **Screen**. The dashboard moves there right away and remembers it, and it goes back there if the TV is unplugged and plugged in again. **Identify screens** shows a big number on each one. (In `config.json` this is `display.monitorId`, or `display.monitor` for the screen number, `0` being the first.) If text is too small or too big from the couch, change the text size in Settings (or `display.scale`, for example `1.4`).
 
-To start it when the PC boots, press Win+R, type `shell:startup`, and put a shortcut to `start-dashboard.bat` in that folder.
+To start it when the computer starts:
+
+- Windows: press Win+R, type `shell:startup`, and put a shortcut to the .exe (or to `start-dashboard.bat`) in that folder.
+- Linux: add it under your desktop's Startup Applications, or put a `.desktop` file that runs the AppImage in `~/.config/autostart/`.
+- Mac: System Settings › General › Login Items › **+**, and pick Lawless Dashboard.
 
 ## Touch screens
 
@@ -67,7 +95,7 @@ Things you can say:
 | bigger text / smaller text | Text size |
 | open settings / close settings / reload | |
 
-**Weather briefing:** it uses the voices built into Windows (only ones that run on this PC), so nothing is sent anywhere. Pick the voice or press **Try it** under Settings › Voice control. The phone remote has a Weather briefing button too, and that works even with voice control off.
+**Weather briefing:** it uses the voices built into the computer (only ones that run on it), so nothing is sent anywhere. Windows and Mac have voices already. On Linux, install speech-dispatcher and a voice, for example `sudo apt install speech-dispatcher espeak-ng`; without them the briefing shows on screen only. Pick the voice or press **Try it** under Settings › Voice control. The phone remote has a Weather briefing button too, and that works even with voice control off.
 
 Privacy:
 
@@ -76,6 +104,7 @@ Privacy:
 - The first time you turn it on, it downloads the English speech model (about 40 MB) once, and checks it against a known fingerprint. It's saved in `voice-model/` next to config.json.
 - Listening runs in a separate hidden window that can only report the words it heard. The dashboard page itself never gets the microphone.
 - If Windows blocks the mic, allow desktop apps under Windows Settings › Privacy & security › Microphone.
+- On a Mac, the first time you turn it on macOS asks to let Lawless Dashboard use the microphone. If you said no, allow it under System Settings › Privacy & Security › Microphone, then turn voice control off and on.
 
 ## Theme packs and live weather
 
@@ -138,7 +167,7 @@ Add the **Chores & To-do** widget in Settings › Widgets. Tap an item to check 
 
 Change the dashboard from your phone's browser: add, edit and check off chores and to-do items, turn widgets on and off, pick a theme, change the text size, and switch night mode (or show the night view or wake the screen right now).
 
-1. On the dashboard, open **Settings › Phone remote** and turn it on. The first time, Windows asks whether to let Lawless Dashboard through the firewall: allow it on **private networks** only.
+1. On the dashboard, open **Settings › Phone remote** and turn it on. The first time, Windows asks whether to let Lawless Dashboard through the firewall: allow it on **private networks** only. A Mac asks whether to accept incoming network connections (press **Allow**) and, on newer macOS, to find devices on the local network (also **Allow**). Linux usually doesn't ask; if you've turned on a firewall such as ufw, allow port 8790 from your home network (`sudo ufw allow from 192.168.0.0/16 to any port 8790`).
 2. Press **Pair a phone**. A QR code and a 6-digit PIN show for 5 minutes.
 3. On a phone on the same Wi-Fi, scan the code (or open the address shown and type the PIN).
 
@@ -154,9 +183,9 @@ How it stays safe:
 
 The portable `.exe` updates itself. When it starts, and every 6 hours while it runs, it checks the releases repo on GitHub for a newer version. When it starts, it downloads the new `.exe` next to itself, closes, swaps the files with a small helper (so Windows never blocks it) and restarts (a small "Updating" note shows in the corner). If an update turns up while it's running, it downloads in the background and installs between 3 and 5 AM so the TV isn't interrupted. **Settings › Updates** shows the version, has **Check now** / **Update now**, and a switch to turn automatic updates off.
 
-The zip build and running from source only show that a newer version is available.
+The Linux AppImage updates itself the same way (Linux lets a running file be replaced, so it just swaps the file and restarts). The Windows zip, the Linux .deb, the Mac app and running from source only show that a newer version is available.
 
-Updates come from this public repo's GitHub releases (`updateRepo` in `package.json`), so no token is needed or stored. To ship an update, publish a release with a higher version tag (for example `v1.8.1`) that includes the `Lawless-Dashboard-<version>-portable.exe` file.
+Updates come from this public repo's GitHub releases (`updateRepo` in `package.json`), so no token is needed or stored. To ship an update, publish a release with a higher version tag (for example `v1.8.1`) that includes the `Lawless-Dashboard-<version>-portable.exe` file. Publishing the release starts the **Build Linux and Mac** GitHub Action, which builds the Linux and Mac files on GitHub's machines and adds them to the same release a few minutes later (see the Actions tab). The tag has to match the `version` in `package.json`.
 
 ## Arrange widgets
 
@@ -397,8 +426,13 @@ renderer/voice.js    Voice commands: "Hey Dashboard" and what each phrase does
 renderer/briefing.js Spoken weather briefing
 renderer/voice-listener.*  The hidden window that listens (Vosk, offline)
 config.example.json  Template for config.json
+start-dashboard.bat  Start from source on Windows (start-dashboard.sh on Linux and Mac)
+build/after-pack.js  Gives the Mac app an ad-hoc signature while building
+.github/workflows/   Builds the Linux and Mac versions for each release
 ```
 
-## Building a single .exe
+## Building the apps
 
-`npm run dist` creates a portable `.exe` in `dist/`. The packaged app keeps its `config.json` in its data folder under `%APPDATA%` (press Ctrl+, to open it).
+`npm run dist` creates a portable `.exe` and a zip in `dist/` (on Windows). The packaged app keeps its `config.json` in its data folder under `%APPDATA%` (press Ctrl+, to open it).
+
+`npm run dist:linux` (on Linux) makes the AppImage and the .deb, and `npm run dist:mac` (on a Mac) makes the .dmg and .zip for Apple chip and Intel Macs. A Mac app can only be built on a Mac, which is why releases build Linux and Mac on GitHub Actions (`.github/workflows/build-linux-mac.yml`). To get test builds without a release, open the Actions tab, pick **Build Linux and Mac** and press **Run workflow**; the files show up as downloads on that run.

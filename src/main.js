@@ -32,6 +32,9 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'ldvoice', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ]);
 
+// Linux: Chromium only reads text aloud through speech-dispatcher when asked to (used by the weather briefing).
+if (process.platform === 'linux') app.commandLine.appendSwitch('enable-speech-dispatcher');
+
 let win = null;
 
 // ---- Monitors ----
@@ -84,7 +87,7 @@ function identifyDisplays() {
       skipTaskbar: true, resizable: false, webPreferences: { sandbox: true },
     });
     const html = `<body style="margin:0;display:grid;place-items:center;height:100vh;background:rgba(10,14,26,.85);border-radius:40px;
-      font:700 200px 'Segoe UI',sans-serif;color:#6ee7ff">${i + 1}</body>`;
+      font:700 200px 'Segoe UI',system-ui,sans-serif;color:#6ee7ff">${i + 1}</body>`;
     w.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     setTimeout(() => !w.isDestroyed() && w.close(), 2500);
   });
@@ -120,11 +123,15 @@ function createWindow() {
   // Keyboard controls: F11 fullscreen, F5 / Ctrl+R reload, Ctrl+Q quit. (E and Esc are handled by the layout editor.)
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
+    // Ctrl on Windows and Linux, Cmd on a Mac.
+    const mod = input.control || (process.platform === 'darwin' && input.meta);
     if (input.key === 'F11') win.setFullScreen(!win.isFullScreen());
-    else if (input.key === 'F5' || (input.control && input.key.toLowerCase() === 'r')) win.reload();
-    else if (input.control && input.key.toLowerCase() === 'q') app.quit();
+    else if (input.key === 'F5' || (mod && input.key.toLowerCase() === 'r')) win.reload();
+    else if (mod && input.key.toLowerCase() === 'q') app.quit();
     else if (input.key === 'F12') win.webContents.toggleDevTools();
-    else if (input.control && input.key === ',') shell.openPath(config.path()); // open config.json in your editor
+    else if (mod && input.key === ',') shell.openPath(config.path()); // open config.json in your editor
+    else return;
+    event.preventDefault(); // so the Mac menu doesn't handle the same key a second time
   });
 
   // Never let the page navigate away; open links in the normal browser.

@@ -263,7 +263,7 @@ window.Settings = (() => {
     idle: () => 'Checks for updates when the app starts and every 6 hours.',
     checking: () => 'Checking for updates…',
     current: (u) => `You're on the newest version${u.checkedAt ? ` (checked ${new Date(u.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })})` : ''}.`,
-    available: (u) => `Version ${u.latest} is available. This copy can't update itself (only the portable .exe can); download it from the releases page.`,
+    available: (u) => `Version ${u.latest} is available. This copy can't update itself (only the Windows portable .exe and the Linux AppImage can); download it from the releases page.`,
     downloading: (u) => `Downloading version ${u.latest}… ${u.progress || 0}%`,
     ready: (u) => `Version ${u.latest} is downloaded. It installs between 3 and 5 AM, or press Update now.`,
     restarting: (u) => `Installing ${u.latest} and restarting…`,
@@ -342,8 +342,8 @@ window.Settings = (() => {
     box.innerHTML = `<label class="st-row"><span class="st-name">Voice control</span><input type="checkbox" class="st-switch st-vc-on" ${v.enabled ? 'checked' : ''}></label>
       <div class="st-note">${note}</div>
       <div class="st-row"><span class="st-name">Weather briefing</span><button class="st-vc-brief ghost">Try it</button></div>
-      ${speakers.length ? `<div class="st-row"><span class="st-name">Speaking voice</span><select class="st-vc-speaker"><option value="">Automatic</option>${speakers.map((x) => `<option value="${D.esc(x.name)}" ${x.name === cur ? 'selected' : ''}>${D.esc(x.name.replace(/^Microsoft /, '').replace(/ - .*$/, ''))}</option>`).join('')}</select></div>` : '<div class="st-note">No Windows voices found, so the briefing shows on screen only.</div>'}
-      <div class="st-note">Say “Hey Dashboard, what's the weather” to hear the current weather and today's forecast. It uses the voices built into Windows, so nothing is sent anywhere.</div>`;
+      ${speakers.length ? `<div class="st-row"><span class="st-name">Speaking voice</span><select class="st-vc-speaker"><option value="">Automatic</option>${speakers.map((x) => `<option value="${D.esc(x.name)}" ${x.name === cur ? 'selected' : ''}>${D.esc(x.name.replace(/^Microsoft /, '').replace(/ - .*$/, ''))}</option>`).join('')}</select></div>` : `<div class="st-note">No voices found on this computer, so the briefing shows on screen only.${navigator.userAgent.includes('Linux') ? ' On Linux, install speech-dispatcher and espeak-ng to hear it.' : ''}</div>`}
+      <div class="st-note">Say “Hey Dashboard, what's the weather” to hear the current weather and today's forecast. It uses the voices built into this computer, so nothing is sent anywhere.</div>`;
   }
 
   async function panelAction(fn, okText, rerender, refreshType) {
@@ -603,7 +603,7 @@ window.Settings = (() => {
       } else if (t.classList.contains('st-rm-on')) {
         window.dashboard.setRemote(t.checked).then((r) => {
           renderRemote(r);
-          window.LayoutEditor.toast(t.checked ? 'Phone remote on. If Windows asks, allow access on private networks.' : 'Phone remote off');
+          window.LayoutEditor.toast(t.checked ? 'Phone remote on. If your computer asks, allow incoming connections (private networks only on Windows).' : 'Phone remote off');
         });
       } else if (t.classList.contains('st-upd-auto')) window.dashboard.setAutoUpdate(t.checked).then((u) => renderUpdates(u));
       else if (t.dataset.k === 'animatedBackground') updateDisplay({ animatedBackground: t.checked ? null : false });

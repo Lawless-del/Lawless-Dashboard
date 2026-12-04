@@ -1,6 +1,6 @@
 // Weather briefing: reads the current weather and today's forecast aloud, with a card on screen while it talks.
 // Start it with "Hey Dashboard, what's the weather", the Try it button in Settings › Voice control, or the phone remote.
-// Speech uses the voices installed in Windows (only voices that run on this PC); nothing is sent anywhere.
+// Speech uses the voices installed on this computer (Windows or Mac voices, or speech-dispatcher on Linux; only ones that run locally); nothing is sent anywhere.
 window.Briefing = (() => {
   const CODES = {
     0: ['clear', '☀️', '🌙'], 1: ['mostly clear', '🌤️', '🌙'], 2: ['partly cloudy', '⛅', '☁️'], 3: ['cloudy', '☁️'],
@@ -19,7 +19,7 @@ window.Briefing = (() => {
   let card = null;
   let hideTimer = null;
 
-  // Only voices that run on this PC (Windows' own voices), never online ones.
+  // Only voices that run on this computer, never online ones.
   function voices() {
     return (window.speechSynthesis?.getVoices() || []).filter((v) => v.localService);
   }

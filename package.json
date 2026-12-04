@@ -6,7 +6,10 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable zip"
+    "dist": "electron-builder --win portable zip",
+    "dist:win": "electron-builder --win portable zip",
+    "dist:linux": "electron-builder --linux",
+    "dist:mac": "electron-builder --mac"
   },
   "author": "Reed",
   "license": "MIT",
@@ -33,7 +36,46 @@
     "artifactName": "Lawless-Dashboard-${version}-${os}-${arch}.${ext}",
     "portable": {
       "artifactName": "Lawless-Dashboard-${version}-portable.exe"
-    }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "maintainer": "Reed <noreply@github.com>",
+      "synopsis": "A TV dashboard: weather, stocks, music, tickets and more.",
+      "artifactName": "Lawless-Dashboard-${version}-linux-${arch}.${ext}"
+    },
+    "deb": {
+      "artifactName": "Lawless-Dashboard-${version}-linux-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": null,
+      "artifactName": "Lawless-Dashboard-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Voice control listens for \"Hey Dashboard\" on this computer. Nothing is recorded or sent anywhere.",
+        "NSLocalNetworkUsageDescription": "Lawless Dashboard finds devices on your home network and lets your phone remote connect."
+      }
+    },
+    "afterPack": "build/after-pack.js"
   },
   "repository": {
     "type": "git",
@@ -44,5 +86,6 @@
     "qrcode": "^1.5.4",
     "satellite.js": "^5.0.0",
     "vosk-browser": "^0.0.8"
-  }
+  },
+  "homepage": "https://github.com/Lawless-del/Lawless-Dashboard"
 }
