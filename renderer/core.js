@@ -77,13 +77,48 @@ window.Dashboard = {
   // Lists taller than their widget scroll upward in a seamless loop (hover to pause).
   // Wrap the list as .as-view > .as-track > table and call this after each render;
   // the scroll position survives data refreshes and resizes.
+  // One shared animation clock. Everything that moves on its own (the scrolling lists, theme pack effects,
+  // the flight radar, the background glow, the equalizer) draws on the same frames, at most 30 a second
+  // (15 in Low power mode), so the screen is redrawn half as often as with separate 60 fps loops.
+  // Nothing runs while the window is hidden or the night view covers the dashboard.
+  // Dashboard.tick(fn, fps) calls fn(now, secondsSinceItsLastCall) and returns a function that stops it.
+  tick: (() => {
+    const subs = new Set();
+    let raf = 0;
+    let last = 0;
+    let n = 0;
+    const loop = (now) => {
+      raf = 0;
+      if (!subs.size) return;
+      // Under the night view, check back twice a second instead of every frame.
+      if (document.body.classList.contains('night')) { raf = setTimeout(() => { raf = requestAnimationFrame(loop); }, 500); return; }
+      raf = requestAnimationFrame(loop);
+      const base = document.body.classList.contains('low-power') ? 15 : 30;
+      if (now - last < 1000 / base - 4) return;
+      last = now;
+      n++;
+      for (const s of subs) {
+        if (n % Math.max(1, Math.round(base / Math.min(s.fps, base)))) continue;
+        const dt = s.last ? Math.min(0.25, (now - s.last) / 1000) : 0;
+        s.last = now;
+        try { s.fn(now, dt); } catch (e) { console.error(e); }
+      }
+    };
+    return (fn, fps = 30) => {
+      const s = { fn, fps, last: 0 };
+      subs.add(s);
+      if (!raf) raf = requestAnimationFrame(loop);
+      return () => subs.delete(s);
+    };
+  })(),
+
   autoScroll(body, ctx) {
     const SPEED = 22; // pixels per second
     let s = ctx._ticker;
     if (!s) {
-      s = ctx._ticker = { offset: 0, raf: 0, last: 0, paused: false, body: null };
+      s = ctx._ticker = { offset: 0, stop: null, paused: false, body: null };
       s.ro = new ResizeObserver(() => fit(s));
-      ctx.onCleanup(() => { cancelAnimationFrame(s.raf); s.ro.disconnect(); });
+      ctx.onCleanup(() => { if (s.stop) s.stop(); s.ro.disconnect(); });
     }
     s.body = body;
     s.ro.disconnect();
@@ -109,7 +144,8 @@ window.Dashboard = {
       view.classList.toggle('scrolling', overflow);
       if (!overflow) {
         if (clone) clone.remove();
-        cancelAnimationFrame(s.raf); s.raf = 0; s.offset = 0;
+        if (s.stop) { s.stop(); s.stop = null; }
+        s.offset = 0;
         track.style.transform = '';
         return;
       }
@@ -122,18 +158,15 @@ window.Dashboard = {
       s.loop = table.offsetHeight;
       s.offset %= s.loop;
       track.style.transform = `translate3d(0, ${-s.offset}px, 0)`;
-      if (!s.raf) { s.last = performance.now(); s.raf = requestAnimationFrame(step); }
+      if (!s.stop) s.stop = Dashboard.tick(step, 30);
     }
 
-    function step(now) {
-      const dt = Math.min(0.1, (now - s.last) / 1000);
-      s.last = now;
+    function step(now, dt) {
+      if (s.paused || !s.loop) return;
       const track = s.body.querySelector('.as-track');
-      if (track && s.loop) {
-        if (!s.paused) s.offset = (s.offset + SPEED * dt) % s.loop;
-        track.style.transform = `translate3d(0, ${-s.offset}px, 0)`;
-      }
-      s.raf = requestAnimationFrame(step);
+      if (!track) return;
+      s.offset = (s.offset + SPEED * dt) % s.loop;
+      track.style.transform = `translate3d(0, ${-s.offset}px, 0)`;
     }
   },
   _sparkId: 0,

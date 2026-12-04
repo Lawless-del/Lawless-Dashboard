@@ -90,6 +90,18 @@ Under **Settings › Theme › Theme packs**:
 - The effects never block taps. They pause in night mode, and when **Moving background** is off.
 - The phone remote can switch packs too.
 
+## Low power mode
+
+For laptops and tablets (a Surface, say) that run warm. **Settings › Display › Low power mode**:
+
+- **Off** (the default) shows everything as designed.
+- **On battery** switches to low power only while the device is unplugged. Desktop PCs always count as plugged in.
+- **On** always uses low power.
+
+Low power keeps the background still, draws theme pack and weather effects 15 times a second with half as many flakes and drops (at the same speed), skips the glass blur behind menus and the looping radar sweep, and lets the scrolling lists move 15 times a second instead of 30.
+
+Even with it off, the dashboard is built to go easy on the graphics chip: the soft background glow is drawn as a gradient instead of a live blur, everything that moves shares one 30 frames a second clock, and nothing draws while the night view is up.
+
 ## Night mode
 
 Turn on **Settings › Display › Night mode** and pick the hours (10 PM to 6 AM by default). During those hours the dashboard fades to a big, dimmed clock on black, so a TV or wall screen doesn't light up the room. **Brightness** sets how bright the clock is.
@@ -167,7 +179,7 @@ Press **S**, or move the mouse and click the gear icon.
 - **Calendar:** add your Google Calendar (or any iCal) links. See [Calendar](#calendar) below.
 - **Portainer:** enter your Portainer address, an access token and the environment name. See [Server stats](#server-stats) below.
 - **Theme:** pick one of 8 color themes (Midnight, Aurora, Sunset, Ocean, Ember, Grape, Graphite, Daylight), or choose your own accent colors.
-- **Display:** text size, grid columns and rows (add a row to make room for more widgets), snap step for arranging, and whether the background slowly moves.
+- **Display:** text size, grid columns and rows (add a row to make room for more widgets), snap step for arranging, whether the background slowly moves, and [Low power mode](#low-power-mode).
 
 Everything you change is saved to `config.json`. To add your own theme, edit `renderer/themes.js`.
 
@@ -181,7 +193,7 @@ The screen is a grid. `grid.columns` and `grid.rows` set its size, and each widg
 
 Move a widget by changing `col` and `row`, make it bigger with `colSpan` and `rowSpan` (fractions down to eighths work, such as `2.5` or `1.25`), hide it with `"enabled": false`, and rename its header with `"title"`. The Arrange mode and Settings menu write these same values for you.
 
-`display.preset` picks the color theme. You can also set `accent`, `accent2` and `background` colors directly, `theme: "light"` for light cards, and `animatedBackground: false` to keep the background still.
+`display.preset` picks the color theme. You can also set `accent`, `accent2` and `background` colors directly, `theme: "light"` for light cards, `animatedBackground: false` to keep the background still, and `performance: "low"` or `"auto"` for [Low power mode](#low-power-mode) (always, or on battery).
 
 ## Widgets
 
@@ -378,6 +390,7 @@ renderer/remote.js   What the phone remote can see and do
 renderer/widget-options.js  Per-widget options in Settings
 renderer/themes.js   Color themes
 renderer/packs.js    Theme packs (holidays, seasons, live weather) and their effects
+renderer/motion.js   Background drift and equalizer bars, on the shared animation clock (Dashboard.tick in core.js)
 renderer/voice.js    Voice commands: "Hey Dashboard" and what each phrase does
 renderer/briefing.js Spoken weather briefing
 renderer/voice-listener.*  The hidden window that listens (Vosk, offline)

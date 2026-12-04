@@ -430,6 +430,8 @@ window.Settings = (() => {
     panel.querySelector('[data-k="scale"]').value = scalePct;
     panel.querySelector('.st-scale-val').textContent = `${scalePct}%`;
     panel.querySelector('[data-k="animatedBackground"]').checked = disp.animatedBackground !== false;
+    const perf = disp.performance === 'low' || disp.performance === 'auto' ? disp.performance : 'full';
+    panel.querySelectorAll('[data-perf]').forEach((b) => b.classList.toggle('on', b.dataset.perf === perf));
     const touch = disp.touchMode === true ? 'on' : disp.touchMode === false ? 'off' : 'auto';
     panel.querySelectorAll('[data-touch]').forEach((b) => b.classList.toggle('on', b.dataset.touch === touch));
     const night = nightSettings();
@@ -548,6 +550,9 @@ window.Settings = (() => {
           <div class="st-row"><span class="st-name">Snap to</span>
             <span class="st-seg">${[[1, 'Whole'], [2, '½'], [4, '¼'], [8, '⅛']].map(([n, l]) => `<button data-snap="${n}">${l}</button>`).join('')}</span></div>
           <label class="st-row"><span class="st-name">Moving background</span><input type="checkbox" class="st-switch" data-k="animatedBackground"></label>
+          <div class="st-row"><span class="st-name">Low power mode</span>
+            <span class="st-seg">${[['full', 'Off'], ['auto', 'On battery'], ['low', 'On']].map(([k, l]) => `<button data-perf="${k}">${l}</button>`).join('')}</span></div>
+          <div class="muted st-note">Keeps the background still, draws theme effects at half the rate, and drops glass effects, so laptops and tablets run cooler.</div>
           <div class="st-row"><span class="st-name">Touch screen mode</span>
             <span class="st-seg">${[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']].map(([k, l]) => `<button data-touch="${k}">${l}</button>`).join('')}</span></div>
           <label class="st-row"><span class="st-name">Night mode</span><input type="checkbox" class="st-switch st-night-on"></label>
@@ -656,6 +661,13 @@ window.Settings = (() => {
         const token = panel.querySelector('.st-ha-token').value.trim();
         e.target.closest('.st-ha-save').textContent = 'Checking…';
         haAction(() => window.dashboard.haSave(url, token), 'Home Assistant connected');
+        return;
+      }
+      const perfBtn = e.target.closest('[data-perf]');
+      if (perfBtn) {
+        const v = perfBtn.dataset.perf;
+        updateDisplay({ performance: v === 'full' ? null : v });
+        window.LayoutEditor.toast(v === 'low' ? 'Low power mode on' : v === 'auto' ? 'Low power mode when running on battery' : 'Low power mode off');
         return;
       }
       const touchBtn = e.target.closest('[data-touch]');

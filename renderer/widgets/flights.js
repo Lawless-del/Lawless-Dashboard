@@ -32,7 +32,7 @@ Dashboard.register('flights', {
         </div>
         <div class="fr-list" data-status><div class="status"><div class="spinner"></div></div></div>
       </div>`;
-    const s = { data: null, nodes: new Map(), raf: 0, last: 0 };
+    const s = { data: null, nodes: new Map() };
     body._fr = s;
 
     const planesG = body.querySelector('.fr-planes');
@@ -40,10 +40,8 @@ Dashboard.register('flights', {
     const PLANE = 'M0,-7 L1.4,-2 L7,1.5 L7,3 L1.4,1.5 L1,5.5 L3,7 L3,8 L0,7.2 L-3,8 L-3,7 L-1,5.5 L-1.4,1.5 L-7,3 L-7,1.5 L-1.4,-2 Z';
 
     // Move each plane along its heading for the time since its last report (dead reckoning).
-    const frame = (t) => {
-      s.raf = requestAnimationFrame(frame);
-      if (t - s.last < 66 || !s.data) return; // ~15 fps is plenty for slow-moving dots
-      s.last = t;
+    const frame = () => {
+      if (!s.data) return;
       const { home, radiusKm, planes } = s.data;
       const nowSec = Date.now() / 1000;
       const seen = new Set();
@@ -74,8 +72,7 @@ Dashboard.register('flights', {
       });
       for (const [id, g] of s.nodes) if (!seen.has(id)) { g.remove(); s.nodes.delete(id); }
     };
-    s.raf = requestAnimationFrame(frame);
-    ctx.onCleanup(() => cancelAnimationFrame(s.raf));
+    ctx.onCleanup(Dashboard.tick(frame, 15)); // ~15 fps is plenty for slow-moving dots
   },
 
   render(body, d, ctx) {

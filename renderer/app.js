@@ -27,11 +27,21 @@
     }
     document.body.classList.toggle('theme-light', t.theme === 'light');
     document.body.classList.toggle('static-bg', disp.animatedBackground === false);
+    // Low power mode: on, off ("full", the default), or auto (on while a laptop or tablet runs on battery).
+    const perf = disp.performance === 'low' || disp.performance === 'auto' ? disp.performance : 'full';
+    document.body.classList.toggle('low-power', perf === 'low' || (perf === 'auto' && onBattery));
     // Touch screen mode: on, off, or auto (on when the screen supports touch).
     const hasTouch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
     document.body.classList.toggle('touch', disp.touchMode === true || (disp.touchMode !== false && hasTouch));
     window.Night?.apply(disp.night);
   }
+  // Battery state for the automatic low power mode (desktop PCs report "charging", so they stay on full).
+  let onBattery = false;
+  navigator.getBattery?.().then((b) => {
+    const update = () => { const was = onBattery; onBattery = !b.charging; if (was !== onBattery) applyDisplay(cfg.display); };
+    b.addEventListener('chargingchange', update);
+    update();
+  }).catch(() => {});
   function stripUndefined(o) { return Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== '')); }
   cfg.display = cfg.display || {};
   applyDisplay(cfg.display);
