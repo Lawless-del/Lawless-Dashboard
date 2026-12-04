@@ -1,13 +1,20 @@
 # Builds the Linux and Mac versions on GitHub's own Linux and Mac machines and attaches them to the release.
 # The Windows .exe and .zip are still built on the PC and uploaded with `gh release create` as before;
 # publishing that release starts this workflow, which adds the Linux and Mac files a few minutes later.
-# It can also be run by hand (Actions tab > Build Linux and Mac > Run workflow) to get test builds as downloads.
+# It can also be run by hand (Actions tab > Build Linux and Mac > Run workflow) to get test builds as downloads,
+# and it runs on pull requests that change the build setup, to catch a broken build before a release.
 name: Build Linux and Mac
 
 on:
   release:
     types: [published]
   workflow_dispatch:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - build/**
+      - .github/workflows/build-linux-mac.yml
 
 permissions:
   contents: write
@@ -62,8 +69,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" ${{ matrix.files }} --clobber --repo "${{ github.repository }}"
 
-      - name: Keep as a download (manual runs)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Keep as a download (manual runs and pull requests)
+        if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: lawless-dashboard-${{ runner.os }}
