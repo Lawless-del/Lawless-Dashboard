@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Vosk's speech engine needs WebAssembly and eval in its worker, so it runs here, apart from the dashboard. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src ldvoice: blob: data:" />
+  <title>Voice listener</title>
+</head>
+<body>
+  <script src="../node_modules/vosk-browser/dist/vosk.js"></script>
+  <script src="voice-listener.js"></script>
+</body>
+</html>

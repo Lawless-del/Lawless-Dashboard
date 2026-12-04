@@ -48,6 +48,31 @@ The dashboard works on a touch screen, such as a Surface mounted on a wall. Turn
 
 **Settings › Display** also has a **Full screen** switch and an **Exit** button, in place of F11 and Ctrl+Q.
 
+## Voice control
+
+Turn on **Settings › Voice control**, then say **"Hey Dashboard"** and a command. You can say it in one breath ("Hey Dashboard, night mode") or pause after "Hey Dashboard" until the mic icon lights up.
+
+Things you can say:
+
+| Say | It does |
+| --- | --- |
+| night mode / go to sleep / good night | Show the night clock now |
+| wake up / good morning | Wake the screen |
+| show weather / hide markets (any widget: clock, weather, markets, music, world radio, sports, radar, photos, crypto, gas prices, spotify, home, calendar, network, server, verse, chores...) | Turn a widget on or off |
+| ocean theme / midnight theme / daylight theme ... | Switch theme |
+| christmas theme / halloween theme / live weather / seasonal themes / theme packs off | Theme packs |
+| play music / pause / next song / previous song | Spotify if it's playing, otherwise the Lofi radio |
+| bigger text / smaller text | Text size |
+| open settings / close settings / reload | |
+
+Privacy:
+
+- It's **off by default**. While it's on, a small mic icon shows in the bottom-left corner. Turning it off closes the microphone.
+- Speech is recognized **on this PC** with [Vosk](https://alphacephei.com/vosk/), an offline speech recognizer. No audio is recorded, saved or sent anywhere.
+- The first time you turn it on, it downloads the English speech model (about 40 MB) once, and checks it against a known fingerprint. It's saved in `voice-model/` next to config.json.
+- Listening runs in a separate hidden window that can only report the words it heard. The dashboard page itself never gets the microphone.
+- If Windows blocks the mic, allow desktop apps under Windows Settings › Privacy & security › Microphone.
+
 ## Theme packs and live weather
 
 Under **Settings › Theme › Theme packs**:
@@ -326,6 +351,8 @@ src/verse.js         Verse of the day
 src/updater.js       Auto-update from GitHub Releases
 src/remote.js        Phone remote server (local network, pairing)
 src/todo.js          Chores and to-do lists (local file + Home Assistant)
+src/voice.js         Voice control: on/off, speech model download, hidden listener window
+src/voice-preload.js Bridge for the listener window (phrases in, words out)
 src/remote-page/     The page the phone opens
 src/preload.js       Safe bridge between the page and the main process
 renderer/            The page: grid, styles, widgets
@@ -336,6 +363,8 @@ renderer/remote.js   What the phone remote can see and do
 renderer/widget-options.js  Per-widget options in Settings
 renderer/themes.js   Color themes
 renderer/packs.js    Theme packs (holidays, seasons, live weather) and their effects
+renderer/voice.js    Voice commands: "Hey Dashboard" and what each phrase does
+renderer/voice-listener.*  The hidden window that listens (Vosk, offline)
 config.example.json  Template for config.json
 ```
 

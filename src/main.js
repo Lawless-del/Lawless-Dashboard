@@ -16,6 +16,7 @@ const network = require('./network');
 const updater = require('./updater');
 const remote = require('./remote');
 const todo = require('./todo');
+const voice = require('./voice');
 
 spotify.init(config);
 homeassistant.init(config);
@@ -25,7 +26,11 @@ todo.init(config, homeassistant, (list) => {
   if (win && !win.isDestroyed()) win.webContents.send('todo:changed', list);
 });
 // Photo frame pictures are served as ldphoto://img/<path> (see photos.js).
-protocol.registerSchemesAsPrivileged([{ scheme: 'ldphoto', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'ldphoto', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  // The offline speech model for voice control (see voice.js).
+  { scheme: 'ldvoice', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+]);
 
 let win = null;
 
@@ -105,6 +110,8 @@ function createWindow() {
     },
   });
   win.setMenuBarVisibility(false);
+  // Closing the dashboard quits the app, including the hidden voice listener window.
+  win.on('closed', () => { win = null; app.quit(); });
   // Touch screens: no pinch-zoom of the whole dashboard and no long-press menus.
   win.webContents.on('did-finish-load', () => win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}));
   win.webContents.on('context-menu', (e) => e.preventDefault());
@@ -241,6 +248,13 @@ ipcMain.handle('todo:lists', () => todo.lists());
 ipcMain.handle('todo:get', (_e, id) => todo.get(id));
 ipcMain.handle('todo:change', (_e, c) => todo.change(c && typeof c === 'object' ? c : {}));
 
+// Voice control (see voice.js and renderer/voice.js)
+ipcMain.handle('voice:status', () => voice.status());
+ipcMain.handle('voice:setEnabled', (_e, on) => voice.setEnabled(!!on));
+ipcMain.handle('voice:retry', () => { voice.download(); return voice.status(); });
+ipcMain.handle('voice:grammar', (_e, json) => { voice.setGrammar(String(json || '')); });
+voice.initIpc(ipcMain);
+
 // Phone remote (see remote.js). The phone's requests reach the page only as the checked actions below.
 ipcMain.handle('remote:status', () => remote.status());
 ipcMain.handle('remote:setEnabled', (_e, on) => remote.setEnabled(!!on));
@@ -264,6 +278,17 @@ const remoteBridge = {
 
 app.whenReady().then(() => {
   protocol.handle('ldphoto', photos.handler(net));
+  protocol.handle('ldvoice', voice.handler(net));
+  // The microphone is only allowed while voice control is on, and only for audio.
+  const { session } = require('electron');
+  // Only the hidden voice listener window gets it, never the dashboard page.
+  const micOk = (wc, types) => voice.enabled() && voice.isListener(wc) && (!types || types.every((t) => t === 'audio'));
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
+    callback(permission === 'media' ? micOk(wc, details?.mediaTypes) : true);
+  });
+  session.defaultSession.setPermissionCheckHandler((wc, permission, _origin, details) => (permission === 'media' ? micOk(wc, details?.mediaType ? [details.mediaType] : null) : true));
+  const toPage = (channel, data) => win && !win.isDestroyed() && win.webContents.send(channel, data);
+  voice.init(config, (s) => toPage('voice:changed', s), toPage);
   createWindow();
   updater.init(config, (s) => win && !win.isDestroyed() && win.webContents.send('update:changed', s));
   remote.init(config, remoteBridge);

@@ -327,6 +327,20 @@ window.Settings = (() => {
     }
   }
 
+  // Voice control: on/off, model download progress, and what you can say.
+  async function renderVoice(v) {
+    const box = panel.querySelector('.st-vc');
+    if (!box) return;
+    try { v = v || await window.dashboard.voiceStatus(); } catch { return; }
+    let note;
+    if (!v.enabled) note = 'Say “Hey Dashboard” and a command. Speech is recognized on this PC; nothing is recorded or sent anywhere. The first time, it downloads a 40 MB speech model.';
+    else if (v.model === 'downloading') note = `Downloading the speech model… ${v.progress}%`;
+    else if (v.model === 'error') note = `<span class="bad">${D.esc(v.error)}</span> <button class="st-vc-retry ghost">Try again</button>`;
+    else note = 'Listening for “Hey Dashboard”. The mic icon in the corner shows when it\'s on. Try: <i>night mode</i>, <i>wake up</i>, <i>show weather</i>, <i>hide markets</i>, <i>ocean theme</i>, <i>christmas theme</i>, <i>live weather</i>, <i>play music</i>, <i>next song</i>, <i>pause</i>, <i>bigger text</i>, <i>open settings</i>.';
+    box.innerHTML = `<label class="st-row"><span class="st-name">Voice control</span><input type="checkbox" class="st-switch st-vc-on" ${v.enabled ? 'checked' : ''}></label>
+      <div class="st-note">${note}</div>`;
+  }
+
   async function panelAction(fn, okText, rerender, refreshType) {
     try {
       await fn();
@@ -480,7 +494,7 @@ window.Settings = (() => {
     if (on && window.LayoutEditor.isEditing()) window.LayoutEditor.setEditing(false);
     document.body.classList.toggle('settings-open', on);
     if (on) window.dashboard.isFullscreen().then((f) => { const x = panel.querySelector('.st-full'); if (x) x.checked = f; });
-    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); renderCal(); renderPT(); renderUpdates(); renderRemote(); }
+    if (on) { render(); renderDisplays(); renderSpotify(); renderHA(); renderCal(); renderPT(); renderUpdates(); renderRemote(); renderVoice(); }
     if (!on && remoteQr) { remoteQr = ''; window.dashboard.remoteStopPair(); }
   }
 
@@ -506,6 +520,7 @@ window.Settings = (() => {
         <section><h4>Calendar</h4><div class="st-cal"></div></section>
         <section><h4>Portainer</h4><div class="st-pt"></div></section>
         <section><h4>Phone remote</h4><div class="st-rm"></div></section>
+        <section><h4>Voice control</h4><div class="st-vc"></div></section>
         <section><h4>Updates</h4><div class="st-upd"></div></section>
         <section><h4>Theme</h4><div class="st-themes"></div>
           <div class="st-custom">
@@ -565,7 +580,12 @@ window.Settings = (() => {
       } else if (t.classList.contains('st-night-start')) updateNight({ start: t.value });
       else if (t.classList.contains('st-night-end')) updateNight({ end: t.value });
       else if (t.classList.contains('st-night-dim')) updateNight({ dim: Number(t.value) / 100 });
-      else if (t.classList.contains('st-rm-on')) {
+      else if (t.classList.contains('st-vc-on')) {
+        window.dashboard.setVoice(t.checked).then((v) => {
+          renderVoice(v);
+          window.LayoutEditor.toast(t.checked ? (v.model === 'ready' ? 'Voice control on. Say “Hey Dashboard”…' : 'Voice control on. Downloading the speech model…') : 'Voice control off. The microphone is closed.');
+        });
+      } else if (t.classList.contains('st-rm-on')) {
         window.dashboard.setRemote(t.checked).then((r) => {
           renderRemote(r);
           window.LayoutEditor.toast(t.checked ? 'Phone remote on. If Windows asks, allow access on private networks.' : 'Phone remote off');
@@ -644,6 +664,7 @@ window.Settings = (() => {
         else { b.dataset.sure = '1'; b.textContent = 'Tap again to exit'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Exit'; }, 4000); }
         return;
       }
+      if (e.target.closest('.st-vc-retry')) { window.dashboard.voiceRetry().then((v) => renderVoice(v)); return; }
       if (e.target.closest('.st-rm-pair-btn')) {
         window.dashboard.remotePair().then((r) => { remoteQr = r.qr; renderRemote(r); }).catch((err) => window.LayoutEditor.toast(err.message, true));
         return;
@@ -727,6 +748,7 @@ window.Settings = (() => {
     });
 
     // A phone just paired (or pairing timed out): refresh the section.
+    window.dashboard.onVoiceChanged((v) => { if (open) renderVoice(v); });
     let phones = null;
     window.dashboard.remoteStatus().then((r) => { phones = r.devices.length; }).catch(() => {});
     window.dashboard.onRemoteChanged((r) => {

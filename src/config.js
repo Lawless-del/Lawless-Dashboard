@@ -130,6 +130,10 @@ function savePatch(patch) {
     raw.updates = raw.updates || {};
     if (patch.updates.enabled) delete raw.updates.enabled; else raw.updates.enabled = false;
   }
+  if (patch.voice && typeof patch.voice.enabled === 'boolean') {
+    raw.voice = raw.voice || {};
+    if (patch.voice.enabled) raw.voice.enabled = true; else delete raw.voice.enabled;
+  }
   if (patch.remote && typeof patch.remote.enabled === 'boolean') {
     raw.remote = raw.remote || {};
     if (patch.remote.enabled) raw.remote.enabled = true; else delete raw.remote.enabled;

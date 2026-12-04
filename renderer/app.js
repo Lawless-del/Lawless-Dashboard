@@ -165,4 +165,5 @@
   window.App = { cfg, items, grid, columns: g.columns, rows: g.rows, mountWidget, unmountWidget, remountWidget, applyDisplay, refreshLocationWidgets };
   window.Settings.init();
   window.Night.init();
+  window.Voice.init();
 })();
