@@ -7,7 +7,7 @@ window.Settings = (() => {
 
   const NAMES = { clock: 'Clock', weather: 'Weather', stocks: 'Markets', lofi: 'Lofi Radio', worldradio: 'World Radio', solarwinds: 'Ticket Queue', flights: 'Flight Radar', sky: 'Space & Sky',
     sports: 'Sports', radar: 'Weather Radar', crypto: 'Crypto', gas: 'Gas Prices', photos: 'Photo Frame', spotify: 'Spotify', homeassistant: 'Home',
-    calendar: 'Calendar', network: 'Network', server: 'Server', verse: 'Verse of the Day', todo: 'Chores & To-do', f1: 'Formula 1' };
+    calendar: 'Calendar', network: 'Network', server: 'Server', verse: 'Verse of the Day', todo: 'Chores & To-do', f1: 'Formula 1', lyrics: 'Lyrics' };
   const widgetName = (w) => w.title || w.options?.title || D.widgets[w.type]?.title || NAMES[w.type] || w.type;
 
   function saveDisplay(changes) {

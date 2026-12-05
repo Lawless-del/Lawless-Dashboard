@@ -37,6 +37,10 @@ window.Voice = (() => {
       ["how's the weather", { kind: 'briefing' }], ['how is the weather', { kind: 'briefing' }], ['weather briefing', { kind: 'briefing' }],
       ['weather report', { kind: 'briefing' }], ['give me the weather', { kind: 'briefing' }], ["today's forecast", { kind: 'briefing' }],
       ['forecast', { kind: 'briefing' }], ['stop talking', { kind: 'hush' }], ['be quiet', { kind: 'hush' }],
+      ['karaoke', { kind: 'karaoke', on: true }], ['karaoke mode', { kind: 'karaoke', on: true }], ['karaoke time', { kind: 'karaoke', on: true }], ['start karaoke', { kind: 'karaoke', on: true }], ['start karaoke mode', { kind: 'karaoke', on: true }],
+      ['show lyrics', { kind: 'karaoke', on: true }], ['show the lyrics', { kind: 'karaoke', on: true }],
+      ['stop karaoke', { kind: 'karaoke', on: false }], ['close karaoke', { kind: 'karaoke', on: false }], ['karaoke off', { kind: 'karaoke', on: false }],
+      ['hide lyrics', { kind: 'karaoke', on: false }], ['hide the lyrics', { kind: 'karaoke', on: false }],
       ['live weather', { kind: 'pack', value: 'live' }], ['live weather theme', { kind: 'pack', value: 'live' }],
       ['seasonal themes', { kind: 'pack', value: 'auto' }], ['theme packs on', { kind: 'pack', value: 'auto' }], ['theme packs off', { kind: 'pack', value: 'off' }],
     ];
@@ -135,6 +139,7 @@ window.Voice = (() => {
       case 'reload': setTimeout(() => location.reload(), 600); return 'Reloading';
       case 'briefing': await window.Briefing.speak(); return 'Weather briefing';
       case 'hush': window.Briefing.stop(); return 'Quiet';
+      case 'karaoke': if (a.on) window.Karaoke.show(); else window.Karaoke.hide(); return a.on ? 'Karaoke' : 'Karaoke off';
       case 'theme': S().pickPreset(a.preset); return `${window.Themes.presets[a.preset].name} theme`;
       case 'pack': S().setPack(a.value); return a.value === 'live' ? 'Live weather' : a.value === 'off' ? 'Theme packs off' : a.value === 'auto' ? 'Seasonal themes' : `${window.Packs.list[a.value].name} theme`;
       case 'widget': {

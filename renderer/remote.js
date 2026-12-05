@@ -45,6 +45,8 @@ window.Remote = (() => {
       window.Night.preview();
     } else if (a.kind === 'briefing') {
       await window.Briefing.speak();
+    } else if (a.kind === 'karaoke') {
+      window.Karaoke.toggle();
     } else if (a.kind === 'wake') {
       window.Night.wake();
     } else if (a.kind === 'reload') {

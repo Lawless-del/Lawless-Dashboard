@@ -17,6 +17,7 @@ Dashboard.register('spotify', {
             <button data-act="previous" title="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg></button>
             <button data-act="toggle" class="main" title="Play / pause"><svg viewBox="0 0 24 24"><path class="ic-play" d="M8 5v14l11-7z" fill="currentColor"/><path class="ic-pause" d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
             <button data-act="next" title="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/></svg></button>
+            <button data-act="karaoke" class="ky-btn" title="Karaoke: show the lyrics (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M4 11h9M4 15h5"/><path d="M17 17V6l3.5-1" /><circle cx="15.2" cy="17" r="1.9"/></svg></button>
             <span class="spf-dev"></span>
           </div>
         </div>
@@ -37,6 +38,7 @@ Dashboard.register('spotify', {
     st.tick = setInterval(st.paint, 1000);
     body.querySelector('.spf-ctl').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-act]');
+      if (b?.dataset.act === 'karaoke') { window.Karaoke.show(); return; }
       if (!b || !st.d) return;
       const action = b.dataset.act === 'toggle' ? (st.d.playing ? 'pause' : 'play') : b.dataset.act;
       try {

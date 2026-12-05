@@ -158,6 +158,7 @@ const ACTIONS = {
   nightNow: () => ({ kind: 'nightNow' }),
   wake: () => ({ kind: 'wake' }),
   briefing: () => ({ kind: 'briefing' }),
+  karaoke: () => ({ kind: 'karaoke' }),
   reload: () => ({ kind: 'reload' }),
 };
 

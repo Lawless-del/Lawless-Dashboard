@@ -570,6 +570,57 @@ body.theme-light .radar .rd-map { background: #dfe6ef; }
 .spotify [data-status]:empty { display: none; }
 @container body (max-width: 26rem) { .spotify .spf-art { display: none; } }
 
+/* ---- Karaoke and Lyrics (karaoke.js, widgets/lyrics.js) ---- */
+.spotify .spf-ctl button.ky-btn { margin-left: .2rem; }
+.ky-view { position: relative; overflow: hidden; flex: 1; min-height: 0;
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 78%, transparent); }
+.ky-lines { position: absolute; left: 0; right: 0; top: 0; transition: transform .55s cubic-bezier(.3,.7,.3,1); will-change: transform; }
+.ky-line { margin: 0; padding: .3em 0; font-size: 1.25rem; font-weight: 650; line-height: 1.25; color: var(--text); opacity: .38;
+  transition: opacity .35s, transform .35s; transform-origin: left center; }
+.ky-line.past { opacity: .22; }
+.ky-line.now { opacity: 1; color: var(--accent); transform: scale(1.04); }
+.ky-line.gap { letter-spacing: .3em; }
+.ky-note { margin-top: 1.5rem; font-size: .8rem; color: var(--muted); }
+.ky-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  color: var(--muted); font-size: 1.1rem; line-height: 1.5; }
+.ky-msg[hidden] { display: none; }
+.ky-msg span { font-size: .85em; opacity: .8; }
+.ky-msg b { font-size: 3rem; color: var(--accent); }
+.widget.lyrics .body { cursor: pointer; }
+.widget.lyrics .ly-box { flex: 1; display: flex; min-height: 0; }
+body.editing .widget.lyrics .body { cursor: inherit; }
+
+.karaoke { position: fixed; inset: 0; z-index: 44; display: grid; grid-template-rows: auto 1fr auto auto; padding: 2.2rem 4vw 1.4rem;
+  background: #070a12; color: #fff; isolation: isolate; opacity: 0; pointer-events: none; transition: opacity .45s ease; cursor: inherit; }
+.karaoke.on { opacity: 1; pointer-events: auto; }
+.karaoke .ky-bg { position: absolute; inset: -15%; z-index: -1; background-size: cover; background-position: center;
+  filter: blur(80px) saturate(1.5) brightness(.55); opacity: .7; transition: background-image 1s; }
+.karaoke .ky-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55)); }
+.karaoke .ky-head { display: flex; align-items: center; gap: 1.2rem; }
+.karaoke .ky-art { width: 5.5rem; height: 5.5rem; border-radius: .9rem; overflow: hidden; flex-shrink: 0; background: var(--faint);
+  box-shadow: 0 14px 34px -10px rgba(0,0,0,.7); }
+.karaoke .ky-art:empty { display: none; }
+.karaoke .ky-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.karaoke .ky-title { font-size: 1.8rem; font-weight: 700; color: #fff; }
+.karaoke .ky-sub { font-size: 1.15rem; color: rgba(255,255,255,.7); }
+.karaoke .ky-close { margin-left: auto; align-self: flex-start; width: 3rem; height: 3rem; padding: 0; border-radius: 50%;
+  background: rgba(255,255,255,.1); color: #fff; font-size: 1.2rem; opacity: 0; transition: opacity .3s; }
+body.mouse-active .karaoke .ky-close { opacity: 1; }
+.karaoke .ky-main { display: flex; min-height: 0; margin: 1rem 0; }
+.karaoke .ky-view { -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); }
+.karaoke .ky-line { font-size: 3.4rem; font-weight: 750; padding: .22em 0; color: #fff; opacity: .3; max-width: 92vw; }
+.karaoke .ky-line.past { opacity: .18; }
+/* The karaoke wipe: the line fills with color from left to right as it's sung. */
+.karaoke .ky-line.now { opacity: 1; transform: scale(1.05);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2) var(--p, 0%), rgba(255,255,255,.95) var(--p, 0%));
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.karaoke .ky-msg { color: rgba(255,255,255,.75); font-size: 2rem; }
+.karaoke .ky-note { font-size: 1rem; color: rgba(255,255,255,.5); }
+.karaoke .ky-bar { height: .3rem; border-radius: 1rem; background: rgba(255,255,255,.12); overflow: hidden; }
+.karaoke .ky-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s linear; }
+.karaoke .ky-credit { margin-top: .5rem; font-size: .75rem; color: rgba(255,255,255,.4); text-align: right; }
+body.karaoke-on #grid, body.karaoke-on .pack-fx { visibility: hidden; } /* nothing to draw behind it */
+
 /* ---- Home Assistant ---- */
 .settings .st-ha-form { display: flex; flex-direction: column; gap: .45rem; }
 .settings .st-ha-form input { font: inherit; font-size: .95rem; background: var(--faint); color: var(--text); border: 1px solid var(--card-border); border-radius: .8rem; padding: .5rem .8rem; outline: none; }

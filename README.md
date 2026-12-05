@@ -45,7 +45,8 @@ Or from a terminal: `npm install` then `npm start`.
 | --- | --- |
 | S | Open settings (turn widgets on/off, themes, text size) |
 | E | Arrange widgets (drag to move, drag the corner to resize) |
-| Esc | Close settings or finish arranging |
+| K | Karaoke mode: full-screen lyrics for what's playing on Spotify |
+| Esc | Close settings, karaoke mode, or finish arranging |
 | F11 | Toggle fullscreen |
 | F5 or Ctrl+R | Reload |
 | Ctrl+Q | Quit |
@@ -93,6 +94,8 @@ Things you can say:
 | show weather / hide markets (any widget: clock, weather, markets, music, world radio, sports, radar, photos, crypto, gas prices, spotify, home, calendar, network, server, verse, chores, formula one...) | Turn a widget on or off |
 | ocean theme / midnight theme / daylight theme ... | Switch theme |
 | christmas theme / halloween theme / live weather / seasonal themes / theme packs off | Theme packs |
+| start karaoke mode / karaoke mode / show lyrics | Full-screen lyrics for the Spotify song |
+| stop karaoke / hide lyrics | Close karaoke mode |
 | play music / pause / next song / previous song | Spotify if it's playing, otherwise the Lofi radio |
 | bigger text / smaller text | Text size |
 | open settings / close settings / reload | |
@@ -320,6 +323,11 @@ Set up once, all inside the app:
 
 No client secret is needed. The Client ID and sign-in token are saved in the `secrets` block of `config.json` on this PC and are never shown on screen.
 
+#### Karaoke mode and the Lyrics widget
+Shows the words of the song playing on Spotify, lit up line by line as they're sung. Open it full screen with **K**, the lyrics button on the Spotify widget, "Hey Dashboard, start karaoke mode", or the phone remote. Esc, K, a click or "Hey Dashboard, stop karaoke" closes it. The **Lyrics** widget (add it in Settings) shows the same thing in a tile; tap it to go full screen. Night mode waits while karaoke is open.
+
+Lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics library; no account or key is needed. Only the song's title, artist, album and length are sent. Most popular songs have timed lyrics. Songs that only have untimed lyrics scroll along with the song, and songs it doesn't know show a note instead.
+
 ### Home Assistant
 Smart-home status from [Home Assistant](https://www.home-assistant.io): thermostats, lights, switches, locks, doors and windows, garage doors, sensors and people. Tap a light, switch or fan to turn it on or off, and use **−** and **+** on a thermostat to change the set temperature. Locks, doors and alarms are shown only, never changed from the TV. Open doors and unlocked locks are outlined in red.
 
@@ -402,6 +410,7 @@ src/space.js         Sun, moon, ISS passes and NASA picture of the day
 src/extras.js        Sports (ESPN), weather radar, crypto and gas prices
 src/photos.js        Photo frame folder listing and picture access
 src/spotify.js       Spotify sign-in and now playing
+src/lyrics.js        Song lyrics from LRCLIB
 src/homeassistant.js Home Assistant status and controls
 src/calendar.js      Calendar feeds (iCal) and countdowns
 src/network.js       Ping, speed test and local device scan
@@ -426,6 +435,7 @@ renderer/packs.js    Theme packs (holidays, seasons, live weather) and their eff
 renderer/motion.js   Background drift and equalizer bars, on the shared animation clock (Dashboard.tick in core.js)
 renderer/voice.js    Voice commands: "Hey Dashboard" and what each phrase does
 renderer/briefing.js Spoken weather briefing
+renderer/karaoke.js  Karaoke mode (full-screen lyrics)
 renderer/voice-listener.*  The hidden window that listens (Vosk, offline)
 config.example.json  Template for config.json
 start-dashboard.bat  Start from source on Windows (start-dashboard.sh on Linux and Mac)
