@@ -17,6 +17,7 @@ window.Voice = (() => {
     solarwinds: ['tickets'], flights: ['flights'], sky: ['sky'], sports: ['sports', 'scores'], radar: ['radar'], photos: ['photos', 'pictures'],
     crypto: ['crypto'], gas: ['gas prices'], spotify: ['spotify'], homeassistant: ['home'], calendar: ['calendar'], network: ['network'],
     server: ['server'], verse: ['verse', 'bible verse'], todo: ['chores', 'to do list', 'list'], f1: ['formula one', 'f one'],
+    notepad: ['note pad', 'notes'],
   };
   const PRESET_WORDS = { midnight: 'midnight', aurora: 'aurora', sunset: 'sunset', ocean: 'ocean', ember: 'ember', grape: 'grape', mono: 'graphite', daylight: 'daylight' };
   const PACK_WORDS = { newyear: 'new year', christmas: 'christmas', valentines: 'valentine', stpatricks: 'saint patrick', july4: 'fourth of july', halloween: 'halloween', thanksgiving: 'thanksgiving', winter: 'winter', spring: 'spring', summer: 'summer', fall: 'fall' };

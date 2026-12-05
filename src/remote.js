@@ -5,7 +5,8 @@
 // - Only answers devices on the local network (private addresses), never the internet.
 // - A phone has to pair first, with a 6-digit PIN (or QR code) shown on the dashboard for 5 minutes.
 //   Five wrong PINs close pairing. Each paired phone gets its own random key; only a hash of it is saved.
-// - The page can only do a short list of things (turn widgets on/off, theme, text size, night mode).
+// - The page can only do a short list of things (turn widgets on/off, theme, text size, night mode,
+//   chores and to-do lists, the notepad drawing).
 //   It never sees config.json, API keys or tokens.
 const http = require('http');
 const os = require('os');
@@ -14,6 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 const todo = require('./todo');
+const notepad = require('./notepad');
 
 const DEFAULT_PORT = 8790;
 const PAIR_MS = 5 * 60 * 1000;
@@ -88,13 +90,13 @@ function send(res, code, body, type = 'application/json; charset=utf-8') {
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
-function readBody(req) {
+function readBody(req, limit = 4096) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > 4096) { reject(new Error('Too large')); req.destroy(); return; }
+      if (size > limit) { reject(new Error('Too large')); req.destroy(); return; }
       chunks.push(c);
     });
     req.on('end', () => {
@@ -190,6 +192,19 @@ async function handle(req, res) {
     if (b.repeat === null) pick.repeat = null;
     if (Number.isInteger(b.to)) pick.to = b.to;
     return send(res, 200, await todo.change(pick));
+  }
+  // Notepad: the phone sends each stroke a few points at a time while the finger moves, so it shows up live.
+  if (req.method === 'GET' && url.pathname === '/api/notepad') {
+    const p = notepad.get();
+    if (url.searchParams.get('rev') === String(p.rev)) return send(res, 200, { rev: p.rev, same: true });
+    return send(res, 200, p);
+  }
+  if (req.method === 'POST' && url.pathname === '/api/notepad') {
+    const b = await readBody(req, 16384);
+    if (!['draw', 'undo', 'clear'].includes(b.op)) return send(res, 400, { error: 'Unknown change' });
+    const pick = { op: b.op };
+    if (b.op === 'draw') Object.assign(pick, { id: b.id, color: b.color, size: b.size, pts: b.pts });
+    return send(res, 200, notepad.change(pick));
   }
   if (req.method === 'POST' && url.pathname === '/api/action') {
     const b = await readBody(req);

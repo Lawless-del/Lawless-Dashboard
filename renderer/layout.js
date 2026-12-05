@@ -405,7 +405,7 @@ window.LayoutEditor = (() => {
     let hold = null;
     const cancelHold = () => { clearTimeout(hold); hold = null; };
     grid.addEventListener('pointerdown', (e) => {
-      if (editing || e.pointerType === 'mouse' || e.target.closest('button, input, select, a, [role=button], .can-toggle')) return;
+      if (editing || e.pointerType === 'mouse' || e.target.closest('button, input, select, a, [role=button], .can-toggle, .np-pad')) return;
       const x0 = e.clientX, y0 = e.clientY;
       cancelHold();
       hold = setTimeout(() => { hold = null; setEditing(true); if (navigator.vibrate) navigator.vibrate(15); }, 700);

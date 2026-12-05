@@ -951,3 +951,27 @@ body.low-power .widget { animation: none; }
 body.low-power *, body.low-power *::before, body.low-power *::after { backdrop-filter: none !important; }
 body.low-power .flights .fr-sweep { display: none; }
 body.low-power .radar .rd-pin::after, body.low-power .sp-livedot, body.low-power .f1-next.live .f1-count b { animation: none; }
+
+/* ---- Notepad (draw from the phone remote or the screen) ---- */
+.widget.notepad .body { position: relative; }
+.np { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
+.np-pad { position: relative; border-radius: .7rem; background: color-mix(in srgb, var(--text) 3%, transparent);
+  box-shadow: inset 0 0 0 1px var(--card-border); overflow: hidden; }
+.np-pad canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+body.mouse-active:not(.editing) .np-pad canvas { cursor: crosshair; }
+.np-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--muted); font-size: .9em; pointer-events: none; }
+.np-hint[hidden] { display: none; }
+.np-hint b { color: var(--text); font-weight: 600; }
+/* Pens and undo: show while the mouse moves, or always on a touch screen. */
+.np-tools { position: absolute; left: 50%; bottom: .5rem; transform: translate(-50%, .4rem); display: flex; align-items: center; gap: .3rem;
+  padding: .3rem .45rem; border-radius: 2rem; background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--card-border);
+  backdrop-filter: blur(8px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; max-width: calc(100% - 1rem); overflow-x: auto; scrollbar-width: none; }
+body.mouse-active .np:hover .np-tools, body.touch .np-tools { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+body.editing .np-tools { opacity: 0; pointer-events: none; }
+.np-tools button { flex-shrink: 0; display: grid; place-items: center; width: 1.9em; height: 1.9em; padding: 0; border-radius: 50%; border: 0; background: none; color: var(--text); cursor: pointer; font: inherit; }
+.np-tools button:disabled { opacity: .35; cursor: default; }
+.np-tools svg { width: 1.15em; height: 1.15em; }
+.np-color::before { content: ""; width: 1.05em; height: 1.05em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px #0004; }
+.np-tools .on { box-shadow: 0 0 0 2px var(--accent); }
+.np-size i { width: var(--d, .55em); height: var(--d, .55em); border-radius: 50%; background: currentColor; }
+.np-tools .np-clear { width: auto; padding: 0 .7em; border-radius: 1em; font-size: .8em; color: var(--muted); }

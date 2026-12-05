@@ -222,6 +222,191 @@
     todo({ op: 'deleteList' });
   });
 
+  // ---- Notepad: draw here, and it shows up live on the dashboard ----
+  // Each stroke goes to the dashboard a few points at a time while the finger moves.
+  // Points are whole numbers from 0 to 1000 across the page (same as src/notepad.js).
+  const NP_COLORS = { ink: '#f1f5fb', yellow: '#facc15', orange: '#fb923c', red: '#f87171', pink: '#f472b6', purple: '#a78bfa', blue: '#60a5fa', green: '#4ade80' };
+  const NP_WIDTH = { 1: 4, 2: 9, 3: 18, 4: 34 };
+  const np = { rev: 0, aspect: 1.6, strokes: [], W: 0, H: 0, dpr: 1 };
+  const pen = { color: 'ink', size: 2 };
+  const npCanvas = $('#np-canvas');
+  const npG = npCanvas.getContext('2d');
+  const npBase = document.createElement('canvas');
+  const npBG = npBase.getContext('2d');
+  let stroke = null; // the stroke under the finger: { id, color, size, pts, pending, pointer }
+  const npQueue = [];
+  let npSending = false;
+  let npSeen = false; // the notepad is on screen (only then does it check for changes)
+  const npMsg = (t) => { $('#np-msg').textContent = t || ''; };
+
+  function drawStroke(g, s, W, H) {
+    const p = s.pts;
+    if (!p.length) return;
+    const erase = s.color === 'erase';
+    g.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+    g.strokeStyle = g.fillStyle = erase ? '#000' : NP_COLORS[s.color] || NP_COLORS.ink;
+    const lw = Math.max(1, (NP_WIDTH[s.size] || 9) * (erase ? 2.5 : 1) * W / 1000);
+    const X = (i) => p[i] * W / 1000;
+    const Y = (i) => p[i + 1] * H / 1000;
+    if (p.length === 2) { g.beginPath(); g.arc(X(0), Y(0), lw / 2, 0, Math.PI * 2); g.fill(); return; }
+    g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(X(0), Y(0));
+    for (let i = 2; i < p.length - 2; i += 2) g.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 2)) / 2, (Y(i) + Y(i + 2)) / 2);
+    g.lineTo(X(p.length - 2), Y(p.length - 2));
+    g.stroke();
+  }
+
+  function npRebuild() {
+    npBG.globalCompositeOperation = 'source-over';
+    npBG.clearRect(0, 0, npBase.width, npBase.height);
+    for (const s of np.strokes) drawStroke(npBG, s, npBase.width, npBase.height);
+    npPaint();
+  }
+  let npFrame = 0;
+  function npPaint() {
+    npFrame = 0;
+    npG.globalCompositeOperation = 'source-over';
+    npG.clearRect(0, 0, npCanvas.width, npCanvas.height);
+    npG.drawImage(npBase, 0, 0);
+    if (stroke) drawStroke(npG, stroke, npCanvas.width, npCanvas.height);
+    $('#np-undo').disabled = !np.strokes.length && !stroke;
+  }
+  const npSoon = () => { if (!npFrame) npFrame = requestAnimationFrame(npPaint); };
+
+  // Fit the page (the dashboard widget's shape) into the space it has.
+  function npFit() {
+    const area = $('#np-area');
+    const full = $('#notepad').classList.contains('full');
+    const aw = area.clientWidth;
+    const ah = full ? area.clientHeight : Math.min(window.innerHeight * 0.62, aw / np.aspect);
+    if (!aw || !ah) return;
+    let w = aw, h = aw / np.aspect;
+    if (h > ah) { h = ah; w = ah * np.aspect; }
+    np.W = Math.round(w); np.H = Math.round(h);
+    np.dpr = Math.min(3, window.devicePixelRatio || 1);
+    Object.assign($('#np-pad').style, { width: `${np.W}px`, height: `${np.H}px` });
+    for (const c of [npCanvas, npBase]) { c.width = Math.round(np.W * np.dpr); c.height = Math.round(np.H * np.dpr); }
+    npRebuild();
+  }
+
+  async function npLoad() {
+    if (stroke || npSending || npQueue.length) return; // wait until this stroke has gone through
+    try {
+      const p = await api(`/api/notepad?rev=${np.rev}`);
+      if (p.same || stroke || npSending || npQueue.length) return;
+      const reshape = Math.abs(p.aspect - np.aspect) > 0.001 || !np.W;
+      Object.assign(np, { rev: p.rev, aspect: p.aspect, strokes: p.strokes });
+      if (reshape) npFit(); else npRebuild();
+      npMsg('');
+    } catch (e) { npMsg(e.message); }
+  }
+
+  async function npChange(body) {
+    const before = np.rev;
+    const r = await api('/api/notepad', body);
+    // Nobody else drew in between: keep the page we have instead of downloading it again.
+    if (r.rev === before + 1) np.rev = r.rev;
+    return r;
+  }
+
+  function npTake(s) {
+    if (!s?.pending.length) return;
+    for (let i = 0; i < s.pending.length; i += 600) npQueue.push({ op: 'draw', id: s.id, color: s.color, size: s.size, pts: s.pending.slice(i, i + 600) });
+    s.pending = [];
+  }
+  async function npSend() {
+    if (npSending) return;
+    npSending = true;
+    try {
+      while (npQueue.length || stroke?.pending.length) {
+        npTake(stroke);
+        const c = npQueue.shift();
+        try { await npChange(c); } catch (e) {
+          npMsg(e.message);
+          npQueue.length = 0;
+          if (stroke) stroke.pending = [];
+        }
+      }
+    } finally { npSending = false; }
+  }
+
+  const npAt = (e) => {
+    const r = npCanvas.getBoundingClientRect();
+    return [Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 1000), Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * 1000)];
+  };
+  function npAdd(p) {
+    const last = stroke.pts.length ? [stroke.pts[stroke.pts.length - 2], stroke.pts[stroke.pts.length - 1]] : null;
+    if (last && Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 3) return;
+    stroke.pts.push(p[0], p[1]);
+    stroke.pending.push(p[0], p[1]);
+    npSoon();
+  }
+  const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+  npCanvas.addEventListener('pointerdown', (e) => {
+    if (stroke) return;
+    e.preventDefault();
+    npCanvas.setPointerCapture(e.pointerId);
+    stroke = { id: newId(), color: pen.color, size: pen.size, pts: [], pending: [], pointer: e.pointerId };
+    npAdd(npAt(e));
+    npSend();
+  });
+  npCanvas.addEventListener('pointermove', (e) => {
+    if (!stroke || e.pointerId !== stroke.pointer) return;
+    for (const ce of e.getCoalescedEvents?.() || [e]) npAdd(npAt(ce));
+  });
+  const npEnd = (e) => {
+    if (!stroke || e.pointerId !== stroke.pointer) return;
+    const s = stroke;
+    npTake(s);
+    stroke = null;
+    np.strokes.push({ id: s.id, color: s.color, size: s.size, pts: s.pts });
+    drawStroke(npBG, s, npBase.width, npBase.height);
+    npPaint();
+    npSend();
+  };
+  npCanvas.addEventListener('pointerup', npEnd);
+  npCanvas.addEventListener('pointercancel', npEnd);
+  setInterval(() => { if (stroke?.pending.length) npSend(); }, 50);
+
+  function npTools() {
+    document.querySelectorAll('#np-tools [data-color]').forEach((b) => b.classList.toggle('on', b.dataset.color === pen.color));
+    $('#np-size i').style.setProperty('--d', `${0.3 + pen.size * 0.17}rem`);
+  }
+  $('#np-colors').replaceChildren(...Object.entries(NP_COLORS).map(([k, c]) => {
+    const b = el('button', { className: 'np-tool np-color', 'aria-label': k, 'data-color': k, onclick: () => { pen.color = k; npTools(); } });
+    b.style.setProperty('--c', c);
+    return b;
+  }));
+  $('#np-erase').addEventListener('click', () => { pen.color = 'erase'; npTools(); });
+  $('#np-size').addEventListener('click', () => { pen.size = pen.size % 4 + 1; npTools(); });
+  $('#np-undo').addEventListener('click', async () => {
+    try { await api('/api/notepad', { op: 'undo' }); } catch (e) { npMsg(e.message); }
+    np.rev = -1;
+    npLoad();
+  });
+  let npSure = 0;
+  $('#np-clear').addEventListener('click', async (e) => {
+    if (Date.now() - npSure > 4000) { npSure = Date.now(); e.target.textContent = 'Tap again to clear'; setTimeout(() => { e.target.textContent = 'Clear'; }, 4000); return; }
+    npSure = 0;
+    e.target.textContent = 'Clear';
+    try { await api('/api/notepad', { op: 'clear' }); } catch (err) { npMsg(err.message); }
+    np.rev = -1;
+    npLoad();
+  });
+  // Full screen: the pad fills the phone. Turn the phone sideways for a wide widget.
+  $('#np-big').addEventListener('click', () => {
+    const full = $('#notepad').classList.toggle('full');
+    $('#np-big').textContent = full ? 'Done' : 'Full screen';
+    document.body.classList.toggle('np-open', full);
+    npFit();
+  });
+  npTools();
+  window.addEventListener('resize', () => { if (np.W) npFit(); });
+  new IntersectionObserver(([en]) => { npSeen = en.isIntersecting; if (npSeen && key) npLoad(); }).observe($('#notepad'));
+  // Drawings from the dashboard's screen or another phone show up here too.
+  setInterval(() => { if (key && npSeen && !document.hidden) npLoad(); }, 1500);
+
   $('#pair-form').addEventListener('submit', (e) => { e.preventDefault(); pair($('#pin').value); });
   document.querySelectorAll('#pack-mode [data-pack]').forEach((b) => b.addEventListener('click', () => act({ kind: 'pack', value: b.dataset.pack })));
   $('#night').addEventListener('change', (e) => act({ kind: 'night', enabled: e.target.checked }));
