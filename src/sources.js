@@ -298,6 +298,7 @@ const networkImpl = require('./network');
 const portainerImpl = require('./portainer');
 const verseImpl = require('./verse');
 const f1Impl = require('./f1');
+const lyricsImpl = require('./lyrics');
 
 const helpers = { resolvePlace, getJson };
 const sports = (opts, secrets) => extras.sports(opts, secrets, helpers);
@@ -306,6 +307,15 @@ const crypto = (opts, secrets) => extras.crypto(opts, secrets, helpers);
 const gas = (opts) => extras.gas(opts);
 const photos = async (opts) => photosImpl.listPhotos(opts.folder);
 const spotify = (opts) => spotifyImpl.nowPlaying(opts);
+// What's playing on Spotify plus its lyrics, for karaoke mode and the Lyrics widget.
+// A lyrics problem never hides the song: it comes back as lyrics.error instead.
+const lyrics = async () => {
+  const np = await spotifyImpl.nowPlaying({});
+  if (!np.title || np.episode) return np;
+  let words;
+  try { words = await lyricsImpl.forSong(np); } catch (err) { words = { found: false, error: err.message }; }
+  return { ...np, lyrics: words };
+};
 const homeassistant = (opts) => haImpl.homeassistant(opts);
 const calendar = (opts) => calendarImpl.calendar(opts);
 const network = (opts) => networkImpl.network(opts);
@@ -316,7 +326,7 @@ const sportsTeams = (league) => extras.sportsTeams(league, helpers);
 const cryptoSearch = (q) => extras.cryptoSearch(q, helpers);
 
 module.exports = {
-  weather, stocks, solarwinds, lofi, worldradio, flights, sky, sports, radar, crypto, gas, photos, spotify, homeassistant,
+  weather, stocks, solarwinds, lofi, worldradio, flights, sky, sports, radar, crypto, gas, photos, spotify, lyrics, homeassistant,
   calendar, network, server, verse, f1,
   searchPlaces, sportsTeams, cryptoSearch,
 };

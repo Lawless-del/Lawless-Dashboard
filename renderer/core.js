@@ -57,6 +57,7 @@ window.Dashboard = {
     todo: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11"/><rect x="3.5" y="16.5" width="3" height="3" rx=".6"/>',
     verse: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13v2M12 7v6M9.5 9.5h5"/>',
     spotify: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.8 5.2-.5 7.3.7M8.6 15.4c2-.5 4-.3 5.6.6"/>',
+    lyrics: '<path d="M4 6h10M4 10h10M4 14h6"/><path d="M17 17V5l4-1"/><circle cx="15" cy="17" r="2"/>',
     solarwinds: '<path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/>',
   }).map(([k, d]) => [k, `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`])),
 

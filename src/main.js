@@ -174,7 +174,7 @@ ipcMain.handle('widgets:list', () => {
 // Widgets that use a place. They follow the location set in Settings unless they have their own.
 const LOCATION_SOURCES = new Set(['weather', 'flights', 'sky', 'radar', 'gas']);
 // Sources the page may call directly (sportsTeams, cryptoSearch and searchPlaces have their own channels).
-const DATA_SOURCES = new Set(['weather', 'stocks', 'solarwinds', 'lofi', 'worldradio', 'flights', 'sky', 'sports', 'radar', 'crypto', 'gas', 'photos', 'spotify', 'homeassistant', 'calendar', 'network', 'server', 'verse', 'f1']);
+const DATA_SOURCES = new Set(['weather', 'stocks', 'solarwinds', 'lofi', 'worldradio', 'flights', 'sky', 'sports', 'radar', 'crypto', 'gas', 'photos', 'spotify', 'lyrics', 'homeassistant', 'calendar', 'network', 'server', 'verse', 'f1']);
 
 // Generic data fetch: data:get('weather', options) -> sources.weather(options, secrets)
 ipcMain.handle('data:get', async (_e, source, options) => {

@@ -49,7 +49,8 @@
 
   function update() {
     const now = Date.now();
-    const busy = document.body.classList.contains('settings-open') || document.body.classList.contains('editing');
+    const b = document.body.classList;
+    const busy = b.contains('settings-open') || b.contains('editing') || b.contains('karaoke-on'); // karaoke stays up past bedtime
     const on = !busy && now >= awakeUntil && (now < previewUntil || scheduled());
     if (on && !document.body.classList.contains('night')) render();
     document.body.classList.toggle('night', on);

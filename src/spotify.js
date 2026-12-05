@@ -137,11 +137,23 @@ async function api(pathname, method = 'GET') {
 const ACTIONS = { play: ['/me/player/play', 'PUT'], pause: ['/me/player/pause', 'PUT'], next: ['/me/player/next', 'POST'], previous: ['/me/player/previous', 'POST'] };
 
 // Data source for the widget. options.action = play | pause | next | previous runs that first.
-async function nowPlaying(opts) {
+// The Spotify widget and karaoke mode both ask every few seconds; one answer serves both for a moment.
+let recent = null; // { at, promise }
+const SHARE_MS = 1500;
+
+async function nowPlaying(opts = {}) {
   const s = configRef.load().secrets?.spotify || {};
   if (!s.clientId) return { notConfigured: 'clientId' };
   if (!s.refreshToken) return { notConfigured: 'connect' };
-  if (opts.action && ACTIONS[opts.action]) await api(...ACTIONS[opts.action]);
+  if (opts.action && ACTIONS[opts.action]) { recent = null; await api(...ACTIONS[opts.action]); }
+  else if (recent && Date.now() - recent.at < SHARE_MS) return recent.promise;
+  const promise = readPlayer();
+  recent = { at: Date.now(), promise };
+  promise.catch(() => { recent = null; });
+  return promise;
+}
+
+async function readPlayer() {
   const p = await api('/me/player?additional_types=episode');
   if (!p || !p.item) return { idle: true, device: p?.device?.name || null };
   const it = p.item;
@@ -151,6 +163,8 @@ async function nowPlaying(opts) {
     progress: p.progress_ms || 0,
     duration: it.duration_ms || 0,
     at: Date.now(),
+    id: it.id || it.uri || null,
+    episode,
     title: it.name,
     artist: episode ? it.show?.name : (it.artists || []).map((a) => a.name).join(', '),
     album: episode ? (it.show?.publisher || '') : it.album?.name,
