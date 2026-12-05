@@ -46,6 +46,19 @@
         <button id="delete-list" class="ghost small">Delete list</button>
       </div>
     </section>
+    <section id="notepad">
+      <div class="np-head"><h2>Notepad</h2><button id="np-big" class="ghost small">Full screen</button></div>
+      <p class="muted small-text np-tip">Draw with your finger. It shows up live on the dashboard's Notepad widget.</p>
+      <div id="np-area" class="np-area"><div id="np-pad" class="np-pad"><canvas id="np-canvas"></canvas></div></div>
+      <div id="np-tools" class="np-tools">
+        <span id="np-colors" class="np-colors"></span>
+        <button id="np-erase" class="np-tool" data-color="erase" aria-label="Eraser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4-4L14 6l6 6-8 9z"/><path d="M7 21h13M9.5 10.5l6 6"/></svg></button>
+        <button id="np-size" class="np-tool" aria-label="Pen size"><i></i></button>
+        <button id="np-undo" class="np-tool" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button id="np-clear" class="ghost small">Clear</button>
+      </div>
+      <p id="np-msg" class="msg"></p>
+    </section>
     <section>
       <h2>Screen</h2>
       <div class="buttons">

@@ -16,6 +16,7 @@ const network = require('./network');
 const updater = require('./updater');
 const remote = require('./remote');
 const todo = require('./todo');
+const notepad = require('./notepad');
 const voice = require('./voice');
 
 spotify.init(config);
@@ -24,6 +25,9 @@ calendar.init(config);
 portainer.init(config, homeassistant);
 todo.init(config, homeassistant, (list) => {
   if (win && !win.isDestroyed()) win.webContents.send('todo:changed', list);
+});
+notepad.init(config, (evt) => {
+  if (win && !win.isDestroyed()) win.webContents.send('notepad:changed', evt);
 });
 // Photo frame pictures are served as ldphoto://img/<path> (see photos.js).
 protocol.registerSchemesAsPrivileged([
@@ -261,6 +265,10 @@ ipcMain.handle('todo:lists', () => todo.lists());
 ipcMain.handle('todo:get', (_e, id) => todo.get(id));
 ipcMain.handle('todo:change', (_e, c) => todo.change(c && typeof c === 'object' ? c : {}));
 
+// Notepad drawing (see notepad.js)
+ipcMain.handle('notepad:get', () => notepad.get());
+ipcMain.handle('notepad:change', (_e, c) => notepad.change(c && typeof c === 'object' ? c : {}));
+
 // Voice control (see voice.js and renderer/voice.js)
 ipcMain.handle('voice:status', () => voice.status());
 ipcMain.handle('voice:setEnabled', (_e, on) => voice.setEnabled(!!on));
@@ -307,3 +315,4 @@ app.whenReady().then(() => {
   remote.init(config, remoteBridge);
 });
 app.on('window-all-closed', () => app.quit());
+app.on('before-quit', () => notepad.flush());

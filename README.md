@@ -168,9 +168,24 @@ Add the **Chores & To-do** widget in Settings › Widgets. Tap an item to check 
 - The easiest way to edit is the **phone remote**: add items, tap the text to edit it, tap the circle to check it, tap **Once / Daily / Weekly** to change how a chore repeats, and × to remove it.
 - Your lists are saved in `todo-lists.json` next to config.json (on this PC only, never in the repo).
 
+## Notepad
+
+Add the **Notepad** widget in Settings › Widgets, then draw on it from the phone remote's **Notepad** section. Your lines show up on the screen live, while your finger is still moving, so it works for quick notes ("Milk!", "Back at 6"), doodles, or a tic-tac-toe game.
+
+![Notepad widget](docs/notepad-1.19.png)
+
+- Pick from 8 colors (white follows the theme's text color), an eraser, and 4 pen sizes. **Undo** takes away the last line; **Clear** (tap twice) wipes the page.
+- **Full screen** on the phone gives you the whole screen to draw on. Turn the phone sideways for a wide widget.
+- The page takes the shape of the widget on the TV, so what you draw on the phone lands in the same spot. Resize the widget while the page is blank to change its shape.
+- On a touch screen (or with a mouse) you can draw right on the widget too. Move the mouse or touch the widget to show the pens.
+- Several phones can draw at once, and each sees the others' lines within a second or two.
+- The drawing is saved in `notepad.json` next to config.json (on this PC only), so it's still there after a restart.
+
+<img src="docs/notepad-phone-1.19.png" alt="Notepad on the phone remote" width="320">
+
 ## Phone remote
 
-Change the dashboard from your phone's browser: add, edit and check off chores and to-do items, turn widgets on and off, pick a theme, change the text size, and switch night mode (or show the night view or wake the screen right now).
+Change the dashboard from your phone's browser: draw on the notepad, add, edit and check off chores and to-do items, turn widgets on and off, pick a theme, change the text size, and switch night mode (or show the night view or wake the screen right now).
 
 1. On the dashboard, open **Settings › Phone remote** and turn it on. The first time, Windows asks whether to let Lawless Dashboard through the firewall: allow it on **private networks** only. A Mac asks whether to accept incoming network connections (press **Allow**) and, on newer macOS, to find devices on the local network (also **Allow**). Linux usually doesn't ask; if you've turned on a firewall such as ufw, allow port 8790 from your home network (`sudo ufw allow from 192.168.0.0/16 to any port 8790`).
 2. Press **Pair a phone**. A QR code and a 6-digit PIN show for 5 minutes.
@@ -181,7 +196,7 @@ How it stays safe:
 - It's off until you turn it on, and it only answers devices on your local network.
 - Each phone has to be paired on the dashboard itself. Five wrong PINs close pairing.
 - Each paired phone gets its own key. Only a scrambled copy (hash) is saved, under `secrets.remote` in config.json. Remove a phone in Settings, or press **Unpair this phone** on the phone.
-- The phone page can only do the things listed above (and edit your chore and to-do lists). It never sees config.json, API keys or tokens.
+- The phone page can only do the things listed above (and edit your chore and to-do lists and the notepad). It never sees config.json, API keys or tokens.
 - It uses port 8790. To use another, set `"remote": { "port": 8791 }` in config.json.
 
 ## Updates
@@ -419,6 +434,7 @@ src/verse.js         Verse of the day
 src/updater.js       Auto-update from GitHub Releases
 src/remote.js        Phone remote server (local network, pairing)
 src/todo.js          Chores and to-do lists (local file + Home Assistant)
+src/notepad.js       Notepad drawing (saved in notepad.json, shared with the phone remote)
 src/voice.js         Voice control: on/off, speech model download, hidden listener window
 src/f1.js            Formula 1 data (Jolpica F1 API)
 src/voice-preload.js Bridge for the listener window (phrases in, words out)
