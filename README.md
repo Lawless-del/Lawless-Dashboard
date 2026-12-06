@@ -97,8 +97,11 @@ Things you can say:
 | start karaoke mode / karaoke mode / show lyrics | Full-screen lyrics for the Spotify song |
 | stop karaoke / hide lyrics | Close karaoke mode |
 | play music / pause / next song / previous song | Spotify if it's playing, otherwise the Lofi radio |
+| turn on the lamp / turn off the lamp / lamp on / lamp off | Your Home Assistant lamp (see below) |
 | bigger text / smaller text | Text size |
 | open settings / close settings / reload | |
+
+**Lamp:** with Home Assistant connected, pick the lamp under **Settings › Voice control › Lamp**. Left on Automatic, it switches the lights and switches with "lamp" in their name (only the ones on your Home widget, if any are there).
 
 **Weather briefing:** it uses the voices built into the computer (only ones that run on it), so nothing is sent anywhere. Windows and Mac have voices already. On Linux, install speech-dispatcher and a voice, for example `sudo apt install speech-dispatcher espeak-ng`; without them the briefing shows on screen only. Pick the voice or press **Try it** under Settings › Voice control. The phone remote has a Weather briefing button too, and that works even with voice control off.
 

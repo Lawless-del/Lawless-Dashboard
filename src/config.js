@@ -139,6 +139,11 @@ function savePatch(patch) {
     raw.voice = raw.voice || {};
     if (typeof patch.voice.speaker === 'string' && patch.voice.speaker) raw.voice.speaker = patch.voice.speaker.slice(0, 120); else delete raw.voice.speaker;
   }
+  // The Home Assistant lamp that "turn on the lamp" switches (null = find it by name).
+  if (patch.voice && 'lamp' in patch.voice) {
+    raw.voice = raw.voice || {};
+    if (typeof patch.voice.lamp === 'string' && /^(light|switch)\.[\w-]+$/.test(patch.voice.lamp)) raw.voice.lamp = patch.voice.lamp; else delete raw.voice.lamp;
+  }
   if (patch.remote && typeof patch.remote.enabled === 'boolean') {
     raw.remote = raw.remote || {};
     if (patch.remote.enabled) raw.remote.enabled = true; else delete raw.remote.enabled;
