@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('dashboard', {
   haSave: (url, token) => ipcRenderer.invoke('ha:save', url, token),
   haClear: () => ipcRenderer.invoke('ha:clear'),
   haEntities: () => ipcRenderer.invoke('ha:entities'),
+  haLamp: (on, preferIds) => ipcRenderer.invoke('ha:lamp', on, preferIds),
   calendarStatus: () => ipcRenderer.invoke('calendar:status'),
   calendarAdd: (name, url, color) => ipcRenderer.invoke('calendar:add', name, url, color),
   calendarRemove: (index) => ipcRenderer.invoke('calendar:remove', index),

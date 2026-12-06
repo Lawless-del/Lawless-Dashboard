@@ -336,14 +336,29 @@ window.Settings = (() => {
     if (!v.enabled) note = 'Say “Hey Dashboard” and a command. Speech is recognized on this PC; nothing is recorded or sent anywhere. The first time, it downloads a 40 MB speech model.';
     else if (v.model === 'downloading') note = `Downloading the speech model… ${v.progress}%`;
     else if (v.model === 'error') note = `<span class="bad">${D.esc(v.error)}</span> <button class="st-vc-retry ghost">Try again</button>`;
-    else note = 'Listening for “Hey Dashboard”. The mic icon in the corner shows when it\'s on. Try: <i>night mode</i>, <i>wake up</i>, <i>show weather</i>, <i>hide markets</i>, <i>ocean theme</i>, <i>christmas theme</i>, <i>live weather</i>, <i>play music</i>, <i>next song</i>, <i>pause</i>, <i>bigger text</i>, <i>open settings</i>.';
+    else note = 'Listening for “Hey Dashboard”. The mic icon in the corner shows when it\'s on. Try: <i>night mode</i>, <i>wake up</i>, <i>show weather</i>, <i>hide markets</i>, <i>ocean theme</i>, <i>christmas theme</i>, <i>live weather</i>, <i>play music</i>, <i>next song</i>, <i>pause</i>, <i>bigger text</i>, <i>open settings</i>, <i>turn on the lamp</i>.';
     const speakers = window.Briefing.voices();
     const cur = window.App.cfg.voice?.speaker || '';
     box.innerHTML = `<label class="st-row"><span class="st-name">Voice control</span><input type="checkbox" class="st-switch st-vc-on" ${v.enabled ? 'checked' : ''}></label>
       <div class="st-note">${note}</div>
       <div class="st-row"><span class="st-name">Weather briefing</span><button class="st-vc-brief ghost">Try it</button></div>
       ${speakers.length ? `<div class="st-row"><span class="st-name">Speaking voice</span><select class="st-vc-speaker"><option value="">Automatic</option>${speakers.map((x) => `<option value="${D.esc(x.name)}" ${x.name === cur ? 'selected' : ''}>${D.esc(x.name.replace(/^Microsoft /, '').replace(/ - .*$/, ''))}</option>`).join('')}</select></div>` : `<div class="st-note">No voices found on this computer, so the briefing shows on screen only.${navigator.userAgent.includes('Linux') ? ' On Linux, install speech-dispatcher and espeak-ng to hear it.' : ''}</div>`}
-      <div class="st-note">Say “Hey Dashboard, what's the weather” to hear the current weather and today's forecast. It uses the voices built into this computer, so nothing is sent anywhere.</div>`;
+      <div class="st-note">Say “Hey Dashboard, what's the weather” to hear the current weather and today's forecast. It uses the voices built into this computer, so nothing is sent anywhere.</div>
+      <div class="st-vc-lamp"></div>`;
+    renderLamp(box.querySelector('.st-vc-lamp'));
+  }
+
+  // Which Home Assistant light or switch "turn on the lamp" / "turn off the lamp" uses.
+  async function renderLamp(box) {
+    let ha;
+    try { ha = await window.dashboard.haStatus(); } catch { return; }
+    if (!ha.connected) { box.innerHTML = '<div class="st-note">Connect Home Assistant (above) to turn your lamp on and off by voice.</div>'; return; }
+    let list = [];
+    try { list = (await window.dashboard.haEntities()).filter((e) => e.domain === 'light' || e.domain === 'switch'); } catch { /* shown as Automatic only */ }
+    const cur = window.App.cfg.voice?.lamp || '';
+    if (cur && !list.some((e) => e.id === cur)) list.unshift({ id: cur, name: cur });
+    box.innerHTML = `<div class="st-row"><span class="st-name">Lamp</span><select class="st-vc-lamp-pick"><option value="">Automatic (anything named “lamp”)</option>${list.map((e) => `<option value="${D.esc(e.id)}" ${e.id === cur ? 'selected' : ''}>${D.esc(e.name)}</option>`).join('')}</select></div>
+      <div class="st-note">Say “Hey Dashboard, turn on the lamp” or “turn off the lamp”.</div>`;
   }
 
   async function panelAction(fn, okText, rerender, refreshType) {
@@ -595,6 +610,9 @@ window.Settings = (() => {
       else if (t.classList.contains('st-vc-speaker')) {
         window.App.cfg.voice = { ...(window.App.cfg.voice || {}), speaker: t.value || undefined };
         window.dashboard.saveConfig({ voice: { speaker: t.value || null } });
+      } else if (t.classList.contains('st-vc-lamp-pick')) {
+        window.App.cfg.voice = { ...(window.App.cfg.voice || {}), lamp: t.value || undefined };
+        window.dashboard.saveConfig({ voice: { lamp: t.value || null } });
       } else if (t.classList.contains('st-vc-on')) {
         window.dashboard.setVoice(t.checked).then((v) => {
           renderVoice(v);

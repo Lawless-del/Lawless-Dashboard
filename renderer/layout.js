@@ -381,8 +381,11 @@ window.LayoutEditor = (() => {
     });
 
     // The dock buttons only appear while the mouse is moving or after a tap, so the screen stays clean.
-    // In touch screen mode the tap that brings them back is only a wake-up: it doesn't also press
-    // whatever control is under the finger.
+    // A tap on a widget control (Spotify skip, a to-do checkbox, a Home Assistant light...) presses it
+    // right away and also brings the dock back. Only controls that are invisible until the screen
+    // wakes up (like the karaoke close button) treat the first touch tap as a wake-up and nothing more,
+    // so you can't press something you can't see.
+    const HIDDEN_UNTIL_WAKE = '.ky-close';
     let idle = null;
     const shown = () => document.body.classList.contains('mouse-active') || editing || document.body.classList.contains('settings-open');
     const wake = (ms) => {
@@ -394,11 +397,11 @@ window.LayoutEditor = (() => {
     let swallow = false;
     document.addEventListener('pointerdown', (e) => {
       const touch = e.pointerType !== 'mouse';
-      swallow = touch && isTouch() && !shown() && !e.target.closest('#dock');
+      swallow = touch && isTouch() && !shown() && !!e.target.closest(HIDDEN_UNTIL_WAKE);
       wake(touch ? 3000 : 1500);
     }, true);
     const block = (e) => { if (swallow) { e.preventDefault(); e.stopPropagation(); } };
-    document.addEventListener('mousedown', block, true); // keeps a select or text box from opening on the wake-up tap
+    document.addEventListener('mousedown', block, true);
     document.addEventListener('click', (e) => { block(e); swallow = false; }, true);
 
     // Touch: press and hold a widget for a moment to start arranging (like a phone home screen).

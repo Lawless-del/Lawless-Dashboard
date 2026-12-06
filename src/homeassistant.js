@@ -87,6 +87,7 @@ function simplify(e) {
     action: a.hvac_action || null,
     step: a.target_temp_step || (a.temperature_unit === '°C' ? 0.5 : 1),
     changed: e.last_changed,
+    updated: e.last_updated,
   };
 }
 
@@ -97,10 +98,12 @@ async function homeassistant(opts) {
   const c = creds();
   if (!c) return { notConfigured: true };
   if (opts.action) {
-    const { entity, temperature } = opts.action;
+    const { entity, temperature, turn } = opts.action;
     const domain = String(entity || '').split('.')[0];
     if (TOGGLE.includes(domain)) {
-      await request(c.url, c.token, `/api/services/${domain}/toggle`, { method: 'POST', body: { entity_id: entity } });
+      // Ask for the exact state the tile now shows (on or off), so two quick taps can't end up out of step.
+      const service = turn === 'on' || turn === 'off' ? `turn_${turn}` : 'toggle';
+      await request(c.url, c.token, `/api/services/${domain}/${service}`, { method: 'POST', body: { entity_id: entity } });
     } else if (domain === 'climate' && Number.isFinite(temperature)) {
       await request(c.url, c.token, '/api/services/climate/set_temperature', { method: 'POST', body: { entity_id: entity, temperature } });
     } else {
@@ -164,6 +167,36 @@ async function hostStats() {
   return cpu == null && memPercent == null ? null : { cpu, memPercent };
 }
 
+// Voice control: "turn on the lamp" / "turn off the lamp". Uses the lamp picked in Settings › Voice control
+// if there is one. Otherwise it looks for lights and switches with "lamp" in their name, preferring the ones
+// shown on the Home widget (preferIds), and switches all of those.
+const LAMP_DOMAINS = ['light', 'switch'];
+async function lamp(on, preferIds = []) {
+  const c = creds();
+  if (!c) throw new Error("Home Assistant isn't connected");
+  const states = await request(c.url, c.token, '/api/states');
+  const nameOf = (e) => e.attributes?.friendly_name || e.entity_id;
+  const picked = configRef.load().voice?.lamp;
+  let targets;
+  if (picked) {
+    const e = states.find((x) => x.entity_id === picked);
+    if (!e) throw new Error(`The lamp picked in Settings (${picked}) isn't in Home Assistant anymore`);
+    targets = [e];
+  } else {
+    const lamps = states.filter((e) => LAMP_DOMAINS.includes(e.entity_id.split('.')[0]) && /lamp/i.test(`${nameOf(e)} ${e.entity_id}`));
+    const shown = lamps.filter((e) => preferIds.includes(e.entity_id));
+    targets = shown.length ? shown : lamps;
+  }
+  if (!targets.length) throw new Error('No lamp found. Pick it under Settings › Voice control');
+  const byDomain = {};
+  for (const e of targets) (byDomain[e.entity_id.split('.')[0]] ||= []).push(e.entity_id);
+  for (const [domain, ids] of Object.entries(byDomain)) {
+    if (!TOGGLE.includes(domain)) throw new Error("That can't be changed from the dashboard");
+    await request(c.url, c.token, `/api/services/${domain}/${on ? 'turn_on' : 'turn_off'}`, { method: 'POST', body: { entity_id: ids } });
+  }
+  return { names: targets.map(nameOf) };
+}
+
 // For other modules (to-do lists): call the Home Assistant API with the saved address and token.
 async function api(path, opts) {
   const c = creds();
@@ -173,4 +206,4 @@ async function api(path, opts) {
 
 function init(config) { configRef = config; }
 
-module.exports = { init, save, clear, status, homeassistant, entities, info, hostStats, api };
+module.exports = { init, save, clear, status, homeassistant, entities, info, hostStats, api, lamp };
