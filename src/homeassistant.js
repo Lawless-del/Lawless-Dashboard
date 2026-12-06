@@ -87,6 +87,7 @@ function simplify(e) {
     action: a.hvac_action || null,
     step: a.target_temp_step || (a.temperature_unit === '°C' ? 0.5 : 1),
     changed: e.last_changed,
+    updated: e.last_updated,
   };
 }
 
@@ -97,10 +98,12 @@ async function homeassistant(opts) {
   const c = creds();
   if (!c) return { notConfigured: true };
   if (opts.action) {
-    const { entity, temperature } = opts.action;
+    const { entity, temperature, turn } = opts.action;
     const domain = String(entity || '').split('.')[0];
     if (TOGGLE.includes(domain)) {
-      await request(c.url, c.token, `/api/services/${domain}/toggle`, { method: 'POST', body: { entity_id: entity } });
+      // Ask for the exact state the tile now shows (on or off), so two quick taps can't end up out of step.
+      const service = turn === 'on' || turn === 'off' ? `turn_${turn}` : 'toggle';
+      await request(c.url, c.token, `/api/services/${domain}/${service}`, { method: 'POST', body: { entity_id: entity } });
     } else if (domain === 'climate' && Number.isFinite(temperature)) {
       await request(c.url, c.token, '/api/services/climate/set_temperature', { method: 'POST', body: { entity_id: entity, temperature } });
     } else {
