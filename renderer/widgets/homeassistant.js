@@ -9,17 +9,31 @@ Dashboard.register('homeassistant', {
   defaults: {},
   mount(body, ctx) {
     body.innerHTML = '<div class="ha-wrap"></div><div data-status></div>';
-    const st = { d: null };
+    // pending: what you just asked for, keyed by entity id ({ state } or { target }, plus when to give up).
+    // Home Assistant often reports the old value for a few seconds after a change, so until it catches up
+    // the tile keeps showing what you set instead of flicking back.
+    const st = { d: null, pending: new Map(), timers: [] };
     ctx._ha = st;
-    const run = async (action, tile) => {
-      tile?.classList.add('busy');
+    let seq = 0;
+    const fetchAndRender = async (action, tile) => {
+      const my = ++seq;
       try {
         const d = await window.dashboard.getData('homeassistant', { ...ctx.options, action });
-        Dashboard.widgets.homeassistant.render(body, d, ctx);
+        if (my === seq) Dashboard.widgets.homeassistant.render(body, d, ctx); // skip answers overtaken by a newer tap
       } catch (err) {
+        if (!action) return;
+        if (tile) st.pending.delete(tile.dataset.id);
         tile?.classList.remove('busy');
         window.LayoutEditor.toast(String(err.message).replace(/^.*?Error: /, ''), true);
+        if (st.d) Dashboard.widgets.homeassistant.render(body, st.d, ctx);
       }
+    };
+    const run = (action, tile) => {
+      tile?.classList.add('busy');
+      fetchAndRender(action, tile);
+      // Check back shortly so the real state shows as soon as the device reports it.
+      st.timers.forEach(clearTimeout);
+      st.timers = [2500, 6000, 12000].map((ms) => setTimeout(() => fetchAndRender(), ms));
     };
     body.addEventListener('click', (e) => {
       if (document.body.classList.contains('editing')) return;
@@ -31,21 +45,43 @@ Dashboard.register('homeassistant', {
         const temperature = Math.round((ent.target + Number(step.dataset.temp) * ent.step) * 10) / 10;
         tile.querySelector('.ha-target b').textContent = temperature;
         ent.target = temperature;
+        const raw = st.raw?.entities.find((x) => x.id === ent.id);
+        st.pending.set(ent.id, { target: temperature, base: raw?.updated, until: Date.now() + 20000 });
         clearTimeout(st.tempTimer); // wait for the last tap before sending
         st.tempTimer = setTimeout(() => run({ entity: ent.id, temperature }, tile), 700);
         return;
       }
       const tile = e.target.closest('.ha-tile.can-toggle');
       if (tile) {
-        tile.classList.toggle('on'); // show the change right away
-        run({ entity: tile.dataset.id }, tile);
+        const turn = tile.classList.contains('on') ? 'off' : 'on';
+        tile.classList.toggle('on', turn === 'on'); // show the change right away
+        const label = tile.querySelector('.ha-state');
+        if (label) label.textContent = turn === 'on' ? 'On' : 'Off';
+        const raw = st.raw?.entities.find((x) => x.id === tile.dataset.id);
+        st.pending.set(tile.dataset.id, { state: turn, base: raw?.changed, until: Date.now() + 15000 });
+        run({ entity: tile.dataset.id, turn }, tile);
       }
     });
-    ctx.onCleanup(() => clearTimeout(st.tempTimer));
+    ctx.onCleanup(() => { clearTimeout(st.tempTimer); st.timers.forEach(clearTimeout); });
   },
   render(body, d, ctx) {
     const { esc } = Dashboard;
     const st = ctx._ha;
+    // Keep showing what you just set until Home Assistant reports it (or gives up after a few seconds).
+    // It only counts as reported once the entity has actually changed since the tap, so a quick on-then-off
+    // isn't mistaken for done while Home Assistant still shows the old "off" from before the first tap.
+    st.raw = d;
+    if (st.pending.size && d.entities) {
+      d = { ...d, entities: d.entities.map((e) => {
+        const p = st.pending.get(e.id);
+        if (!p) return e;
+        const done = p.state != null
+          ? e.state === p.state && e.changed !== p.base
+          : e.target != null && Math.abs(e.target - p.target) < 0.01 && e.updated !== p.base;
+        if (done || Date.now() > p.until || e.state === 'unavailable') { st.pending.delete(e.id); return e; }
+        return p.state != null ? { ...e, state: p.state } : { ...e, target: p.target };
+      }) };
+    }
     st.d = d;
     const wrap = body.querySelector('.ha-wrap');
     const status = body.querySelector('[data-status]');
