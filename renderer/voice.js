@@ -42,6 +42,8 @@ window.Voice = (() => {
       ['show lyrics', { kind: 'karaoke', on: true }], ['show the lyrics', { kind: 'karaoke', on: true }],
       ['stop karaoke', { kind: 'karaoke', on: false }], ['close karaoke', { kind: 'karaoke', on: false }], ['karaoke off', { kind: 'karaoke', on: false }],
       ['hide lyrics', { kind: 'karaoke', on: false }], ['hide the lyrics', { kind: 'karaoke', on: false }],
+      ['turn on the lamp', { kind: 'lamp', on: true }], ['turn the lamp on', { kind: 'lamp', on: true }], ['turn on lamp', { kind: 'lamp', on: true }], ['lamp on', { kind: 'lamp', on: true }],
+      ['turn off the lamp', { kind: 'lamp', on: false }], ['turn the lamp off', { kind: 'lamp', on: false }], ['turn off lamp', { kind: 'lamp', on: false }], ['lamp off', { kind: 'lamp', on: false }],
       ['live weather', { kind: 'pack', value: 'live' }], ['live weather theme', { kind: 'pack', value: 'live' }],
       ['seasonal themes', { kind: 'pack', value: 'auto' }], ['theme packs on', { kind: 'pack', value: 'auto' }], ['theme packs off', { kind: 'pack', value: 'off' }],
     ];
@@ -141,6 +143,15 @@ window.Voice = (() => {
       case 'briefing': await window.Briefing.speak(); return 'Weather briefing';
       case 'hush': window.Briefing.stop(); return 'Quiet';
       case 'karaoke': if (a.on) window.Karaoke.show(); else window.Karaoke.hide(); return a.on ? 'Karaoke' : 'Karaoke off';
+      case 'lamp': {
+        // Lamps on the Home widget win when there are several, then the widget refreshes to show the change.
+        const items = window.App.items.filter((it) => it.type === 'homeassistant');
+        const shown = items.flatMap((it) => it.ctx?._ha?.d?.entities?.map((e) => e.id) || []);
+        let r;
+        try { r = await window.dashboard.haLamp(a.on, shown); } catch (e) { return String(e.message).replace(/^.*?Error: /, ''); }
+        items.forEach((it) => it.ctx?.refresh?.());
+        return `${r.names.join(', ')} ${a.on ? 'on' : 'off'}`;
+      }
       case 'theme': S().pickPreset(a.preset); return `${window.Themes.presets[a.preset].name} theme`;
       case 'pack': S().setPack(a.value); return a.value === 'live' ? 'Live weather' : a.value === 'off' ? 'Theme packs off' : a.value === 'auto' ? 'Seasonal themes' : `${window.Packs.list[a.value].name} theme`;
       case 'widget': {
