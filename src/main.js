@@ -232,6 +232,7 @@ ipcMain.handle('ha:status', () => homeassistant.status());
 ipcMain.handle('ha:save', (_e, url, token) => homeassistant.save(url, token));
 ipcMain.handle('ha:clear', () => homeassistant.clear());
 ipcMain.handle('ha:entities', () => homeassistant.entities());
+ipcMain.handle('ha:lamp', (_e, on, preferIds) => homeassistant.lamp(!!on, Array.isArray(preferIds) ? preferIds.map(String) : []));
 ipcMain.handle('calendar:status', () => calendar.status());
 ipcMain.handle('calendar:add', (_e, name, url, color) => calendar.addFeed(name, url, color));
 ipcMain.handle('calendar:remove', (_e, index) => calendar.removeFeed(index));
